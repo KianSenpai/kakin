@@ -1,0 +1,255 @@
+//
+//  PlanEditors.swift
+//  expense
+//
+
+import SwiftData
+import SwiftUI
+
+private func amountText(_ minor: Int) -> String {
+    minor == 0 ? "" : Money.decimal(minor).formatted(.number.precision(.fractionLength(0...3)).grouping(.never))
+}
+
+private struct AmountField: View {
+    let title: String
+    @Binding var text: String
+
+    var body: some View {
+        LabeledContent(title) {
+            TextField("0.000", text: $text)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+        }
+    }
+}
+
+struct GoalEditor: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+
+    let goal: SavingsGoal?
+
+    @State private var name = ""
+    @State private var symbol = "target"
+    @State private var colorHex = "4F80EB"
+    @State private var target = ""
+    @State private var saved = ""
+    @State private var addition = ""
+    @State private var hasDeadline = true
+    @State private var deadline = Calendar.current.date(byAdding: .month, value: 6, to: .now) ?? .now
+
+    private static let symbols = [
+        "target", "house", "airplane", "graduationcap", "car", "gift", "laptopcomputer", "cross.case",
+        "bag", "banknote", "figure.2.and.child.holdinghands", "heart",
+    ]
+    private static let colors = ["4F80EB", "F2DC5D", "E0599B", "72EB8A", "D3DAE5", "FF7A00"]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    HStack(spacing: 14) {
+                        GlyphTile(symbol: symbol, tint: Color(hex: colorHex), size: 44, shape: .rounded)
+                        TextField("Goal name", text: $name)
+                            .font(.title3.weight(.medium))
+                    }
+                }
+
+                Section("Amounts") {
+                    AmountField(title: "Target", text: $target)
+                    AmountField(title: "Saved so far", text: $saved)
+                }
+
+                if goal != nil {
+                    Section("Add savings") {
+                        HStack {
+                            TextField("Amount", text: $addition)
+                                .keyboardType(.decimalPad)
+                                .monospacedDigit()
+                            Button("Add") { addFunds() }
+                                .disabled(Money.minor(from: addition).map { $0 <= 0 } ?? true)
+                        }
+                    }
+                }
+
+                Section {
+                    Toggle("Deadline", isOn: $hasDeadline)
+                    if hasDeadline {
+                        DatePicker("Finish by", selection: $deadline, in: Date.now..., displayedComponents: .date)
+                    }
+                }
+
+                Section("Color") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
+                        ForEach(Self.colors, id: \.self) { hex in
+                            Button { colorHex = hex } label: {
+                                Circle()
+                                    .fill(Color(hex: hex))
+                                    .frame(width: 32, height: 32)
+                                    .overlay {
+                                        if hex == colorHex { Circle().strokeBorder(.background, lineWidth: 3).padding(2) }
+                                    }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Color \(hex)")
+                            .accessibilityAddTraits(hex == colorHex ? .isSelected : [])
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+
+                Section("Icon") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
+                        ForEach(Self.symbols, id: \.self) { item in
+                            Button { symbol = item } label: {
+                                GlyphTile(symbol: item, tint: item == symbol ? Color(hex: colorHex) : .secondary, size: 40, shape: .rounded)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(item)
+                            .accessibilityAddTraits(item == symbol ? .isSelected : [])
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+
+                if let goal {
+                    Section {
+                        Button("Delete goal", role: .destructive) {
+                            context.delete(goal)
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .themedList()
+            .navigationTitle(goal == nil ? "New Goal" : "Edit Goal")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", role: .cancel) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save).disabled(!isValid)
+                }
+            }
+            .onAppear(perform: load)
+        }
+    }
+
+    private var isValid: Bool {
+        !name.trimmingCharacters(in: .whitespaces).isEmpty && (Money.minor(from: target) ?? 0) > 0
+    }
+
+    private func load() {
+        guard let goal else { return }
+        name = goal.name
+        symbol = goal.symbol
+        colorHex = goal.colorHex
+        target = amountText(goal.targetMinor)
+        saved = amountText(goal.savedMinor)
+        hasDeadline = goal.deadline != nil
+        if let date = goal.deadline { deadline = date }
+    }
+
+    private func addFunds() {
+        guard let extra = Money.minor(from: addition), extra > 0 else { return }
+        saved = amountText((Money.minor(from: saved) ?? 0) + extra)
+        addition = ""
+    }
+
+    private func save() {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let targetMinor = Money.minor(from: target) ?? 0
+        let savedMinor = max(Money.minor(from: saved) ?? 0, 0)
+        let date = hasDeadline ? deadline : nil
+        if let goal {
+            goal.name = trimmed
+            goal.symbol = symbol
+            goal.colorHex = colorHex
+            goal.targetMinor = targetMinor
+            goal.savedMinor = savedMinor
+            goal.deadline = date
+        } else {
+            context.insert(SavingsGoal(name: trimmed, symbol: symbol, colorHex: colorHex, targetMinor: targetMinor, savedMinor: savedMinor, deadline: date))
+        }
+        dismiss()
+    }
+}
+
+struct BudgetEditor: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \SpendCategory.sortOrder) private var categories: [SpendCategory]
+    @Query private var budgets: [Budget]
+
+    let budget: Budget?
+
+    @State private var categoryID: PersistentIdentifier?
+    @State private var limit = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Applies to", selection: $categoryID) {
+                        if overallAvailable {
+                            Text("All spending").tag(PersistentIdentifier?.none)
+                        }
+                        ForEach(availableCategories) { category in
+                            Label(category.name, systemImage: category.symbol).tag(Optional(category.persistentModelID))
+                        }
+                    }
+                    AmountField(title: "Monthly limit", text: $limit)
+                }
+
+                if let budget {
+                    Section {
+                        Button("Delete budget", role: .destructive) {
+                            context.delete(budget)
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .themedList()
+            .navigationTitle(budget == nil ? "New Budget" : "Edit Budget")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", role: .cancel) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save).disabled((Money.minor(from: limit) ?? 0) <= 0)
+                }
+            }
+            .onAppear {
+                if let budget {
+                    categoryID = budget.category?.persistentModelID
+                    limit = amountText(budget.limitMinor)
+                } else if !overallAvailable {
+                    categoryID = availableCategories.first?.persistentModelID
+                }
+            }
+        }
+    }
+
+    private var others: [Budget] { budgets.filter { $0.persistentModelID != budget?.persistentModelID } }
+    private var overallAvailable: Bool { !others.contains { $0.category == nil } }
+    private var availableCategories: [SpendCategory] {
+        let used = Set(others.compactMap { $0.category?.persistentModelID })
+        return categories.filter { !used.contains($0.persistentModelID) }
+    }
+
+    private func save() {
+        let category = categories.first { $0.persistentModelID == categoryID }
+        let minor = Money.minor(from: limit) ?? 0
+        if let budget {
+            budget.category = category
+            budget.limitMinor = minor
+        } else {
+            context.insert(Budget(limitMinor: minor, category: category))
+        }
+        dismiss()
+    }
+}
