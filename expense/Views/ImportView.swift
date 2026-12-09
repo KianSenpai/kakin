@@ -4,7 +4,9 @@
 //
 
 import SwiftData
+import BorderBeamKit
 import SwiftUI
+import ThinkingOrbsKit
 
 struct ImportView: View {
     @Environment(\.modelContext) private var context
@@ -97,10 +99,15 @@ struct ImportView: View {
                 } else if statements.isEmpty && isReading {
                     Section {
                         HStack(spacing: 10) {
-                            ProgressView()
+                            ThinkingOrb(state: .searching, size: .px20)
+                                .frame(width: 20, height: 20)
                             Text("Reading with Apple Intelligence…")
                                 .foregroundStyle(.secondary)
                         }
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .borderBeam(.md, colorVariant: .colorful, theme: .auto, active: isReading, borderRadius: 12)
+                        .listRowBackground(Theme.surface)
                     }
                 } else if statements.isEmpty && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Section {

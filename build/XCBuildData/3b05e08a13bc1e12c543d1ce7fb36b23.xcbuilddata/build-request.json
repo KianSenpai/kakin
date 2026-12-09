@@ -1,0 +1,52 @@
+{
+  "buildCommand" : {
+    "command" : "build",
+    "skipDependencies" : false,
+    "style" : "buildAndRun"
+  },
+  "configuredTargets" : [
+    {
+      "guid" : "394938c47e3913d9eb9f3ecb9256628d743ab4a47a10b7347ed5cd7db1643008"
+    },
+    {
+      "guid" : "394938c47e3913d9eb9f3ecb9256628ddd4e40bbb66b4d30b0a618a4370e9b33"
+    },
+    {
+      "guid" : "394938c47e3913d9eb9f3ecb9256628dec78cb750a7103274de5a2966804d02d"
+    },
+    {
+      "guid" : "394938c47e3913d9eb9f3ecb9256628d66542e2a42d2708acb24465acfd3b052"
+    },
+    {
+      "guid" : "394938c47e3913d9eb9f3ecb9256628d743ab4a47a10b7347ed5cd7db1643008"
+    }
+  ],
+  "containerPath" : "/Users/kiaaawn/Desktop/expense/expense.xcodeproj",
+  "continueBuildingAfterErrors" : false,
+  "dependencyScope" : "workspace",
+  "enableIndexBuildArena" : false,
+  "hideShellScriptEnvironment" : false,
+  "parameters" : {
+    "action" : "build",
+    "overrides" : {
+      "commandLine" : {
+        "table" : {
+
+        }
+      },
+      "synthesized" : {
+        "table" : {
+          "ACTION" : "build",
+          "ENABLE_PREVIEWS" : "NO",
+          "ENABLE_XOJIT_PREVIEWS" : "NO",
+          "TOOLCHAINS" : "com.apple.dt.toolchain.Metal.32023.922.4 $(inherited)"
+        }
+      }
+    }
+  },
+  "showNonLoggedProgress" : true,
+  "useDryRun" : false,
+  "useImplicitDependencies" : false,
+  "useLegacyBuildLocations" : false,
+  "useParallelTargets" : true
+}

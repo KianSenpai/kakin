@@ -45,6 +45,8 @@ struct SettingsView: View {
                     Text("Set this to the day your salary arrives. Monthly totals, budgets and insights follow it.")
                 }
 
+                AIModelSection()
+
                 Section {
                     NavigationLink {
                         AutomationGuideView()

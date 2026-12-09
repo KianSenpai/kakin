@@ -175,7 +175,9 @@ struct MessageParserTests {
         #expect(entries.first?.account?.number == "0319XXXXXXXX0015")
         #expect(try context.fetch(FetchDescriptor<BankAccount>()).filter { $0.kind == .card }.count == 1)
 
-        let other = try ModelContainer(for: LedgerStore.schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true)).mainContext
+        // Keep the container alive; a context outlives a released container only until it traps.
+        let otherContainer = try ModelContainer(for: LedgerStore.schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let other = otherContainer.mainContext
         let reverse = LedgerImporter(context: other)
         reverse.importMessages(MessageParser.parseAll(receipt), sender: nil)
         reverse.importMessages(MessageParser.parseAll(debit), sender: nil)

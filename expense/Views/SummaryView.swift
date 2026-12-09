@@ -3,10 +3,12 @@
 //  expense
 //
 
+import BorderBeamKit
 import Charts
 import FoundationModels
 import SwiftData
 import SwiftUI
+import ThinkingOrbsKit
 
 struct SummaryView: View {
     @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
@@ -18,6 +20,7 @@ struct SummaryView: View {
     @State private var anchor: Date = .now
     @State private var flow: Flow = .spent
     @State private var showImport = false
+    @State private var showReport = false
     @State private var selectedAccount: PersistentIdentifier?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -82,7 +85,20 @@ struct SummaryView: View {
                 if !accounts.contains(where: { $0.persistentModelID == selectedAccount }) { selectedAccount = nil }
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if !entries.isEmpty {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Spending report", systemImage: "doc.text.magnifyingglass") { showReport = true }
+                    }
+                }
+            }
             .sheet(isPresented: $showImport) { ImportView() }
+            .sheet(isPresented: $showReport) {
+                SpendingReportFlow()
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(SpendingReportFlow.drawerRadius)
+                    .presentationBackground(Theme.drawer)
+            }
         }
     }
 
@@ -403,16 +419,21 @@ private struct AIInsightCard: View {
             HStack {
                 Label("Spending vibes", systemImage: "sparkles")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.black.opacity(0.7))
+                    .foregroundStyle(Theme.muted)
                 Spacer()
+                if generating {
+                    ThinkingOrb(state: .breathing, size: .px20)
+                        .frame(width: 20, height: 20)
+                        .transition(.opacity)
+                }
                 Button {
                     Task { await generate(profile, stamp: stamp) }
                 } label: {
                     Image(systemName: "arrow.clockwise")
                         .font(.footnote.weight(.bold))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(Theme.ink)
                         .frame(width: 32, height: 32)
-                        .background(.black.opacity(0.1), in: .circle)
+                        .background(Theme.muted.opacity(0.15), in: .circle)
                 }
                 .disabled(generating)
                 .accessibilityLabel("New insight")
@@ -425,15 +446,13 @@ private struct AIInsightCard: View {
                 }
             }
             .font(.callout.weight(.medium))
-            .foregroundStyle(.black)
+            .foregroundStyle(Theme.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
-        .background(
-            LinearGradient(colors: [Theme.accent, Color(rgb: 0xFFB300)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .rect(cornerRadius: 26, style: .continuous)
-        )
+        .background(Theme.surface, in: .rect(cornerRadius: 26, style: .continuous))
+        .borderBeam(.md, colorVariant: .colorful, theme: .auto, active: generating, borderRadius: 26)
         .softShadow()
         .padding(.horizontal)
         .animation(.snappy, value: cached)
@@ -523,6 +542,7 @@ private struct CardsRow: View {
     let accounts: [BankAccount]
     let summary: PeriodSummary
     @State private var showInfo = false
+    @AppStorage("maskBalances") private var masked = true
     @State private var renaming: BankAccount?
     @State private var nickname = ""
     @State private var removing: BankAccount?
@@ -545,6 +565,14 @@ private struct CardsRow: View {
                             .frame(width: 260)
                             .presentationCompactAdaptation(.popover)
                     }
+                Spacer()
+                Button(masked ? "Show balances" : "Hide balances", systemImage: masked ? "eye.slash" : "eye") {
+                    masked.toggle()
+                }
+                .labelStyle(.iconOnly)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.muted)
+                .contentTransition(.symbolEffect(.replace))
             }
             .padding(.horizontal)
 
@@ -554,7 +582,7 @@ private struct CardsRow: View {
                         NavigationLink {
                             EntriesListView(title: account.displayName, entries: account.entries + account.incoming)
                         } label: {
-                            AccountCardView(account: account, spentMinor: spent(on: account), currency: summary.currency, style: index)
+                            AccountCardView(account: account, spentMinor: spent(on: account), currency: summary.currency, style: index, masked: masked)
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
@@ -603,6 +631,7 @@ private struct AccountCardView: View {
     let spentMinor: Int
     let currency: String
     let style: Int
+    let masked: Bool
 
     var body: some View {
         let latest = account.entries.filter { $0.balanceMinor != nil }.max { $0.date < $1.date }
@@ -633,7 +662,7 @@ private struct AccountCardView: View {
                     Text(account.kind == .card ? "Available limit" : "Balance")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.primary.opacity(0.65))
-                    Text(balance)
+                    Text(masked ? "••••••" : balance)
                         .font(.system(size: 26, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .lineLimit(1)

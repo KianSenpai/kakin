@@ -20,6 +20,7 @@ enum Theme {
     static let accentText = Color.dynamic(light: 0xD91E36, dark: 0xFF5D73)
 
     static let background = Color.dynamic(light: 0xF1F2F8, dark: 0x000000)
+    static let drawer = Color.dynamic(light: 0xF6F5F2, dark: 0x141416)
     static let tile = Color.dynamic(light: 0xFFFFFF, dark: 0x1C1D21)
     static let fill = Color.dynamic(light: 0xE9EBF4, dark: 0x2A2B31)
     static let pink = Color(rgb: 0xFF3D8B)

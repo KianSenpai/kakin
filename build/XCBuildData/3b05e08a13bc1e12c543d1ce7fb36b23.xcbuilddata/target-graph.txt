@@ -1,0 +1,15 @@
+Target dependency graph (7 targets)
+Target 'expenseUITests' in project 'expense'
+➜ Explicit dependency on target 'expense' in project 'expense'
+Target 'expenseTests' in project 'expense'
+➜ Explicit dependency on target 'expense' in project 'expense'
+Target 'expense' in project 'expense'
+➜ Explicit dependency on target 'ExpenseWidgets' in project 'expense'
+➜ Explicit dependency on target 'BorderBeamKit-product' in project 'Libraries.dev'
+Target 'BorderBeamKit-product' in project 'Libraries.dev'
+➜ Explicit dependency on target 'BorderBeamKit' in project 'Libraries.dev'
+➜ Explicit dependency on target 'Libraries.dev_BorderBeamKit' in project 'Libraries.dev'
+Target 'BorderBeamKit' in project 'Libraries.dev'
+➜ Explicit dependency on target 'Libraries.dev_BorderBeamKit' in project 'Libraries.dev'
+Target 'Libraries.dev_BorderBeamKit' in project 'Libraries.dev' (no dependencies)
+Target 'ExpenseWidgets' in project 'expense' (no dependencies)

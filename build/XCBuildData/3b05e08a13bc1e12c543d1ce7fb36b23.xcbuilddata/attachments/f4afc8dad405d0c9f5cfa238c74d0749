@@ -1,0 +1,16 @@
+{
+  "" : {
+    "const-values" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseUITests.build/Objects-normal/arm64/expenseUITests-primary.swiftconstvalues",
+    "dependencies" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseUITests.build/Objects-normal/arm64/expenseUITests-primary.d",
+    "diagnostics" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseUITests.build/Objects-normal/arm64/expenseUITests-primary.dia",
+    "emit-module-dependencies" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseUITests.build/Objects-normal/arm64/expenseUITests-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseUITests.build/Objects-normal/arm64/expenseUITests-primary-emit-module.dia",
+    "pch" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseUITests.build/Objects-normal/arm64/expenseUITests-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseUITests.build/Objects-normal/arm64/expenseUITests-primary.swiftdeps"
+  },
+  "/Users/kiaaawn/Desktop/expense/expenseUITests/expenseUITests.swift" : {
+    "index-unit-output-path" : "/expense.build/Release-iphoneos/expenseUITests.build/Objects-normal/arm64/expenseUITests.o",
+    "llvm-bc" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseUITests.build/Objects-normal/arm64/expenseUITests.bc",
+    "object" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseUITests.build/Objects-normal/arm64/expenseUITests.o"
+  }
+}

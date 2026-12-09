@@ -1,0 +1,21 @@
+{
+  "" : {
+    "const-values" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/expenseTests-primary.swiftconstvalues",
+    "dependencies" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/expenseTests-primary.d",
+    "diagnostics" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/expenseTests-primary.dia",
+    "emit-module-dependencies" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/expenseTests-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/expenseTests-primary-emit-module.dia",
+    "pch" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/expenseTests-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/expenseTests-primary.swiftdeps"
+  },
+  "/Users/kiaaawn/Desktop/expense/expenseTests/SpendingReportTests.swift" : {
+    "index-unit-output-path" : "/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/SpendingReportTests.o",
+    "llvm-bc" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/SpendingReportTests.bc",
+    "object" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/SpendingReportTests.o"
+  },
+  "/Users/kiaaawn/Desktop/expense/expenseTests/expenseTests.swift" : {
+    "index-unit-output-path" : "/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/expenseTests.o",
+    "llvm-bc" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/expenseTests.bc",
+    "object" : "/Users/kiaaawn/Desktop/expense/build/expense.build/Release-iphoneos/expenseTests.build/Objects-normal/arm64/expenseTests.o"
+  }
+}

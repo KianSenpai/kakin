@@ -1,0 +1,71 @@
+{
+  "" : {
+    "const-values" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BorderBeamKit-primary.swiftconstvalues",
+    "dependencies" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BorderBeamKit-primary.d",
+    "diagnostics" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BorderBeamKit-primary.dia",
+    "emit-module-dependencies" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BorderBeamKit-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BorderBeamKit-primary-emit-module.dia",
+    "pch" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BorderBeamKit-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BorderBeamKit-primary.swiftdeps"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/DerivedSources/resource_bundle_accessor.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/resource_bundle_accessor.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/resource_bundle_accessor.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/resource_bundle_accessor.o"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/packages/border-beam/ports/ios/BorderBeamKit/Sources/BorderBeamKit/BeamAnimation.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamAnimation.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamAnimation.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamAnimation.o"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/packages/border-beam/ports/ios/BorderBeamKit/Sources/BorderBeamKit/BeamColorMatrix.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamColorMatrix.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamColorMatrix.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamColorMatrix.o"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/packages/border-beam/ports/ios/BorderBeamKit/Sources/BorderBeamKit/BeamFrozenTime.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamFrozenTime.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamFrozenTime.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamFrozenTime.o"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/packages/border-beam/ports/ios/BorderBeamKit/Sources/BorderBeamKit/BeamSpec.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamSpec.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamSpec.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamSpec.o"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/packages/border-beam/ports/ios/BorderBeamKit/Sources/BorderBeamKit/BeamTuning.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamTuning.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamTuning.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamTuning.o"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/packages/border-beam/ports/ios/BorderBeamKit/Sources/BorderBeamKit/BeamTypes.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamTypes.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamTypes.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BeamTypes.o"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/packages/border-beam/ports/ios/BorderBeamKit/Sources/BorderBeamKit/BorderBeam.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BorderBeam.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BorderBeam.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/BorderBeam.o"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/packages/border-beam/ports/ios/BorderBeamKit/Sources/BorderBeamKit/LineBeamLayers.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/LineBeamLayers.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/LineBeamLayers.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/LineBeamLayers.o"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/packages/border-beam/ports/ios/BorderBeamKit/Sources/BorderBeamKit/PulseBeamLayers.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/PulseBeamLayers.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/PulseBeamLayers.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/PulseBeamLayers.o"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/packages/border-beam/ports/ios/BorderBeamKit/Sources/BorderBeamKit/PulseDriver.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/PulseDriver.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/PulseDriver.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/PulseDriver.o"
+  },
+  "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/packages/border-beam/ports/ios/BorderBeamKit/Sources/BorderBeamKit/RotateBeamLayers.swift" : {
+    "index-unit-output-path" : "/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/RotateBeamLayers.o",
+    "llvm-bc" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/RotateBeamLayers.bc",
+    "object" : "/Users/kiaaawn/Library/Developer/Xcode/DerivedData/expense-bearcmpomdqnihbrttklooiisdvi/SourcePackages/checkouts/Libraries.dev/build/Libraries.dev.build/Release-iphoneos/BorderBeamKit-t.build/Objects-normal/arm64/RotateBeamLayers.o"
+  }
+}
