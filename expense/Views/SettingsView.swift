@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var showImport = false
     @State private var confirmWipe = false
     @AppStorage(LedgerStore.demoKey) private var demo = false
+    @AppStorage(Period.monthStartKey) private var monthStartDay = 1
 
     var body: some View {
         NavigationStack {
@@ -32,6 +33,16 @@ struct SettingsView: View {
                     .listRowInsets(EdgeInsets())
                 } header: {
                     Text("Appearance")
+                }
+
+                Section {
+                    Picker("Month starts on day", selection: $monthStartDay) {
+                        ForEach(1...31, id: \.self) { Text("\($0)").tag($0) }
+                    }
+                } header: {
+                    Text("Month")
+                } footer: {
+                    Text("Set this to the day your salary arrives. Monthly totals, budgets and insights follow it.")
                 }
 
                 Section {

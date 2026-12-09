@@ -4,12 +4,15 @@
 //
 
 import Charts
+import FoundationModels
 import SwiftData
 import SwiftUI
 
 struct SummaryView: View {
     @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
     @Query(sort: \BankAccount.number) private var accounts: [BankAccount]
+    @Query private var budgets: [Budget]
+    @AppStorage(Period.monthStartKey) private var monthStartDay = 1
 
     @State private var period: Period = .month
     @State private var anchor: Date = .now
@@ -19,6 +22,7 @@ struct SummaryView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
+        let _ = monthStartDay
         let interval = period.interval(containing: anchor)
         let all = PeriodSummary(entries: entries, period: period, interval: interval)
         let scoped = selectedAccount == nil ? entries : entries.filter {
@@ -47,7 +51,10 @@ struct SummaryView: View {
                             PeriodTabs(period: $period)
                             periodNavigator(interval)
                             TrendChart(summary: summary, previous: previous, flow: flow)
-                            InsightCard(summary: summary)
+                            AIInsightCard(entries: entries)
+                            if let budget = budgets.first(where: { $0.category == nil }), budget.limitMinor > 0 {
+                                BudgetLeftCard(budget: budget, entries: entries)
+                            }
                         }
                         .frame(maxWidth: .infinity)
 
@@ -264,9 +271,9 @@ private struct TrendChart: View {
     @State private var rawSelection: Date?
 
     var body: some View {
-        let current = summary.runningTotals(for: flow, cutoff: .now).map { ChartPoint(date: $0.start, value: $0.totalMinor) }
+        let current = summary.buckets(for: flow).filter { $0.start <= .now }.map { ChartPoint(date: $0.start, value: $0.totalMinor) }
         let dates = summary.buckets(for: flow).map(\.start)
-        let prior = zip(dates, previous.runningTotals(for: flow)).map { ChartPoint(date: $0, value: $1.totalMinor) }
+        let prior = zip(dates, previous.buckets(for: flow)).map { ChartPoint(date: $0, value: $1.totalMinor) }
         let maxValue = max(current.map(\.value).max() ?? 0, prior.map(\.value).max() ?? 0, 1)
         let shown = rawSelection.flatMap { date in current.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) } }
             ?? current.last
@@ -274,34 +281,23 @@ private struct TrendChart: View {
         VStack(spacing: 12) {
             Chart {
                 ForEach(prior) { point in
-                    LineMark(
-                        x: .value("Date", point.date),
-                        y: .value("Total", Money.double(point.value)),
-                        series: .value("Series", "Previous")
+                    BarMark(
+                        x: .value("Date", point.date, unit: summary.period.bucket),
+                        y: .value("Total", Money.double(point.value))
                     )
-                    .foregroundStyle(Theme.accent)
-                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .interpolationMethod(.catmullRom)
+                    .position(by: .value("Series", "Previous"))
+                    .foregroundStyle(Theme.accent.opacity(0.55))
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3))
                 }
 
                 ForEach(current) { point in
-                    AreaMark(
-                        x: .value("Date", point.date),
-                        yStart: .value("Base", 0),
-                        yEnd: .value("Total", Money.double(point.value)),
-                        series: .value("Series", "Current")
+                    BarMark(
+                        x: .value("Date", point.date, unit: summary.period.bucket),
+                        y: .value("Total", Money.double(point.value))
                     )
-                    .foregroundStyle(Theme.brand.opacity(0.14))
-                    .interpolationMethod(.catmullRom)
-
-                    LineMark(
-                        x: .value("Date", point.date),
-                        y: .value("Total", Money.double(point.value)),
-                        series: .value("Series", "Current")
-                    )
+                    .position(by: .value("Series", "Current"))
                     .foregroundStyle(Theme.brand)
-                    .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
-                    .interpolationMethod(.catmullRom)
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3))
                 }
 
                 if let shown {
@@ -312,13 +308,6 @@ private struct TrendChart: View {
                             Tooltip(point: shown, currency: summary.currency, period: summary.period)
                         }
 
-                    PointMark(x: .value("Selected", shown.date), y: .value("Total", Money.double(shown.value)))
-                        .symbol {
-                            Circle()
-                                .strokeBorder(Theme.brand, lineWidth: 3)
-                                .background(Circle().fill(Theme.surface))
-                                .frame(width: 14, height: 14)
-                        }
                 }
             }
             .chartYScale(domain: 0...(Money.double(maxValue) * 1.45))
@@ -335,7 +324,7 @@ private struct TrendChart: View {
             .chartXSelection(value: $rawSelection)
             // About 30% of visible height.
             .containerRelativeFrame(.vertical) { height, _ in min(max(height * 0.3, 190), 280) }
-            .accessibilityLabel("Running total for the \(summary.period.unitName), compared with the previous \(summary.period.unitName)")
+            .accessibilityLabel("Total per \(summary.period.bucket == .hour ? "hour" : summary.period.bucket == .month ? "month" : "day") for the \(summary.period.unitName), compared with the previous \(summary.period.unitName)")
 
             HStack(spacing: 18) {
                 legend(Theme.brand, summary.period.isCurrent(summary.interval) ? "This \(summary.period.unitName)" : summary.period.label(for: summary.interval))
@@ -351,7 +340,7 @@ private struct TrendChart: View {
 
     private func legend(_ color: Color, _ text: String) -> some View {
         HStack(spacing: 6) {
-            Capsule().fill(color).frame(width: 14, height: 4)
+            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 10, height: 10)
             Text(text)
         }
     }
@@ -379,64 +368,152 @@ private struct Tooltip: View {
     }
 }
 
-// MARK: - Insight card
+// MARK: - AI insight
 
-private struct InsightCard: View {
-    let summary: PeriodSummary
+private struct AIInsightCard: View {
+    let entries: [LedgerEntry]
+
+    @AppStorage("aiInsightText") private var cached = ""
+    @AppStorage("aiInsightStamp") private var cachedStamp = ""
+    @State private var generating = false
+    private let model = SystemLanguageModel.default
+
+    private static let angles = [
+        "the time of day they spend most",
+        "their favourite day to spend",
+        "the places they keep going back to",
+        "what their top categories say about them",
+        "how this month compares with last month",
+        "their biggest single purchase",
+    ]
 
     var body: some View {
-        NavigationLink {
-            EntriesListView(title: summary.period.label(for: summary.interval), entries: summary.entries)
-        } label: {
-            HStack(spacing: 16) {
-                if summary.receivedMinor > 0 {
-                    ProgressRing(progress: Double(summary.spentMinor) / Double(summary.receivedMinor), track: .black.opacity(0.15), fill: .black, text: .black)
-                        .frame(width: 58, height: 58)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Spent of income")
-                            .font(.subheadline)
-                            .foregroundStyle(.black.opacity(0.7))
-                        Text("\(Money.plain(summary.spentMinor)) of \(Money.format(summary.receivedMinor, currency: summary.currency))")
-                            .font(.headline)
-                            .monospacedDigit()
-                            .foregroundStyle(.black)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                } else {
-                    GlyphTile(symbol: "calendar", tint: .black, size: 58, filled: .black.opacity(0.1))
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Average per day")
-                            .font(.subheadline)
-                            .foregroundStyle(.black.opacity(0.7))
-                        Text(Money.format(dailyAverage, currency: summary.currency))
-                            .font(.headline)
-                            .monospacedDigit()
-                            .foregroundStyle(.black)
-                    }
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(.black)
-                    .frame(width: 32, height: 32)
-                    .background(.black.opacity(0.1), in: .circle)
+        let profile = SpendingProfile(entries: entries)
+        let stamp = "\(profile?.transactionCount ?? 0)-\(Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0)"
+
+        Group {
+            if case .available = model.availability, let profile {
+                card(profile: profile, stamp: stamp)
             }
-            .padding(18)
-            .background(
-                LinearGradient(colors: [Theme.accent, Color(rgb: 0xFFB300)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: .rect(cornerRadius: 26, style: .continuous)
-            )
-            .softShadow()
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal)
     }
 
-    private var dailyAverage: Int {
-        let end = min(summary.interval.end, .now)
-        let days = max(1, Int(ceil(end.timeIntervalSince(summary.interval.start) / 86_400)))
-        return summary.spentMinor / days
+    private func card(profile: SpendingProfile, stamp: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("Spending vibes", systemImage: "sparkles")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.black.opacity(0.7))
+                Spacer()
+                Button {
+                    Task { await generate(profile, stamp: stamp) }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(.black)
+                        .frame(width: 32, height: 32)
+                        .background(.black.opacity(0.1), in: .circle)
+                }
+                .disabled(generating)
+                .accessibilityLabel("New insight")
+            }
+            Group {
+                if cached.isEmpty {
+                    Text("Reading your receipts…").redacted(reason: .placeholder)
+                } else {
+                    Text(cached).contentTransition(.opacity)
+                }
+            }
+            .font(.callout.weight(.medium))
+            .foregroundStyle(.black)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(18)
+        .background(
+            LinearGradient(colors: [Theme.accent, Color(rgb: 0xFFB300)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: .rect(cornerRadius: 26, style: .continuous)
+        )
+        .softShadow()
+        .padding(.horizontal)
+        .animation(.snappy, value: cached)
+        .task(id: stamp) {
+            if cachedStamp != stamp || cached.isEmpty { await generate(profile, stamp: stamp) }
+        }
+    }
+
+    private func generate(_ profile: SpendingProfile, stamp: String) async {
+        guard !generating else { return }
+        generating = true
+        defer { generating = false }
+        let session = LanguageModelSession(instructions: """
+            You are the user's brutally honest best friend, roasting their spending. \
+            Talk like a real person texting: casual, dry, a bit mean and sarcastic, never corporate or cutesy. \
+            Write 2 short sentences, under 45 words. No emoji, no hashtags, no exclamation-mark cheerleading. \
+            Use only facts from the data given and quote real numbers, days, places or categories. \
+            Roast the habits, not the person, and never give advice or lectures. Do not invent data.
+            """)
+        let angle = Self.angles.randomElement() ?? ""
+        let prompt = "Spending data:\n\(profile.text)\n\nFocus on: \(angle). Roast them now."
+        do {
+            let reply = try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.9))
+            cached = reply.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            cachedStamp = stamp
+        } catch {
+            if cached.isEmpty { cachedStamp = "" }
+        }
+    }
+}
+
+// MARK: - Budget
+
+private struct BudgetLeftCard: View {
+    let budget: Budget
+    let entries: [LedgerEntry]
+
+    var body: some View {
+        let cycle = PeriodSummary(entries: entries, period: .month, interval: Period.month.interval(containing: .now))
+        let left = budget.limitMinor - cycle.spentMinor
+        let today = Calendar.current.startOfDay(for: .now)
+        let days = max(1, Calendar.current.dateComponents([.day], from: today, to: cycle.interval.end).day ?? 1)
+        let perDay = max(left, 0) / days
+        let ratio = min(Double(cycle.spentMinor) / Double(budget.limitMinor), 1)
+
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(left < 0 ? "Over budget" : "Left in budget")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.muted)
+                Spacer()
+                Text("\(days) \(days == 1 ? "day" : "days") left")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.muted)
+            }
+            Text(Money.format(abs(left), currency: cycle.currency))
+                .font(.system(size: 34, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(left < 0 ? Theme.pink : Theme.ink)
+                .contentTransition(.numericText())
+            ProgressView(value: ratio)
+                .tint(left < 0 ? Theme.pink : Theme.brand)
+            HStack {
+                Text(left < 0 ? "Nothing left to spend per day" : "Safe to spend per day")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
+                Spacer()
+                if left >= 0 {
+                    Text(Money.format(perDay, currency: cycle.currency))
+                        .font(.headline)
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.ink)
+                }
+            }
+        }
+        .padding(18)
+        .background(Theme.surface, in: .rect(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Theme.tile, lineWidth: 1))
+        .padding(.horizontal)
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -10,6 +10,7 @@ struct PlanView: View {
     @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
     @Query(sort: \SavingsGoal.createdAt) private var goals: [SavingsGoal]
     @Query private var budgets: [Budget]
+    @AppStorage(Period.monthStartKey) private var monthStartDay = 1
 
     @State private var editingGoal: SavingsGoal?
     @State private var creatingGoal = false
@@ -17,6 +18,7 @@ struct PlanView: View {
     @State private var creatingBudget = false
 
     var body: some View {
+        let _ = monthStartDay
         let interval = Period.month.interval(containing: .now)
         let month = PeriodSummary(entries: entries, period: .month, interval: interval)
         let insights = Insights.make(entries: entries, budgets: budgets, goals: goals)

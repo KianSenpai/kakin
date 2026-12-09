@@ -57,8 +57,31 @@ enum Period: String, CaseIterable, Identifiable {
         }
     }
 
+    static let monthStartKey = "monthStartDay"
+
+    /// Day of month the cycle begins, e.g. payday.
+    static var monthStartDay: Int {
+        let stored = UserDefaults.standard.integer(forKey: monthStartKey)
+        return min(max(stored, 1), 31)
+    }
+
+    private static func cycleStart(in month: Date, day: Int, calendar: Calendar) -> Date {
+        let first = calendar.dateInterval(of: .month, for: month)?.start ?? month
+        let length = calendar.range(of: .day, in: .month, for: first)?.count ?? 28
+        return calendar.date(byAdding: .day, value: min(day, length) - 1, to: first) ?? first
+    }
+
     func interval(containing date: Date, calendar: Calendar = .current) -> DateInterval {
-        calendar.dateInterval(of: component, for: date) ?? DateInterval(start: date, duration: 1)
+        if self == .month, Self.monthStartDay > 1 {
+            let day = Self.monthStartDay
+            var start = Self.cycleStart(in: date, day: day, calendar: calendar)
+            if start > date {
+                start = Self.cycleStart(in: calendar.date(byAdding: .month, value: -1, to: date) ?? date, day: day, calendar: calendar)
+            }
+            let next = Self.cycleStart(in: calendar.date(byAdding: .month, value: 1, to: start) ?? start, day: day, calendar: calendar)
+            return DateInterval(start: start, end: next)
+        }
+        return calendar.dateInterval(of: component, for: date) ?? DateInterval(start: date, duration: 1)
     }
 
     func shift(_ date: Date, by value: Int, calendar: Calendar = .current) -> Date {
@@ -80,6 +103,9 @@ enum Period: String, CaseIterable, Identifiable {
                 : start.formatted(.dateTime.day().month(.abbreviated))
             return "\(from)–\(last.formatted(.dateTime.day().month(.abbreviated).year()))"
         case .month:
+            if Self.monthStartDay > 1 {
+                return "\(start.formatted(.dateTime.day().month(.abbreviated)))–\(last.formatted(.dateTime.day().month(.abbreviated).year()))"
+            }
             return start.formatted(.dateTime.month(.wide).year())
         case .year:
             return start.formatted(.dateTime.year())
@@ -158,16 +184,13 @@ struct PeriodSummary {
 
     func items(for flow: Flow) -> [LedgerEntry] {
         switch flow {
-        case .all: entries.filter { $0.kind != .transfer }
         case .spent: debits
         case .received: entries.filter { $0.kind == .credit }
         }
     }
 
-    /// All shows net: received minus spent.
     func total(for flow: Flow) -> Int {
         switch flow {
-        case .all: receivedMinor - spentMinor
         case .spent: spentMinor
         case .received: receivedMinor
         }
@@ -182,7 +205,7 @@ struct PeriodSummary {
             guard let next = calendar.date(byAdding: period.bucket, value: 1, to: cursor) else { break }
             let total = items
                 .filter { $0.date >= cursor && $0.date < next }
-                .reduce(0) { $0 + (flow == .all && $1.kind == .debit ? -$1.homeMinor : $1.homeMinor) }
+                .reduce(0) { $0 + $1.homeMinor }
             result.append(Bucket(start: cursor, totalMinor: total))
             cursor = next
         }
@@ -203,7 +226,6 @@ struct PeriodSummary {
 }
 
 enum Flow: String, CaseIterable, Identifiable {
-    case all = "All"
     case spent = "Expenses"
     case received = "Income"
     var id: Self { self }
