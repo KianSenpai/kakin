@@ -62,6 +62,7 @@ struct CategoryEditor: View {
     @State private var name = ""
     @State private var symbol = "tag"
     @State private var colorHex = "FF3B30"
+    @State private var isSensitive = false
 
     static let symbols = [
         "fork.knife", "cup.and.saucer", "takeoutbag.and.cup.and.straw", "cart", "car", "fuelpump",
@@ -84,6 +85,12 @@ struct CategoryEditor: View {
                         TextField("Name", text: $name)
                             .font(.title3.weight(.medium))
                     }
+                }
+
+                Section {
+                    Toggle("Keep out of roasts", isOn: $isSensitive)
+                } footer: {
+                    Text("Spending here never appears in Spending vibes.")
                 }
 
                 Section("Color") {
@@ -146,6 +153,7 @@ struct CategoryEditor: View {
                     name = category.name
                     symbol = category.symbol
                     colorHex = category.colorHex
+                    isSensitive = category.isSensitive
                 }
             }
         }
@@ -157,9 +165,10 @@ struct CategoryEditor: View {
             category.name = trimmed
             category.symbol = symbol
             category.colorHex = colorHex
+            category.isSensitive = isSensitive
         } else {
             let order = (categories.map(\.sortOrder).max() ?? -1) + 1
-            context.insert(SpendCategory(name: trimmed, symbol: symbol, colorHex: colorHex, sortOrder: order))
+            context.insert(SpendCategory(name: trimmed, symbol: symbol, colorHex: colorHex, sortOrder: order, isSensitive: isSensitive))
         }
         dismiss()
     }

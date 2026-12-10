@@ -64,13 +64,29 @@ enum LedgerStore {
         ("Other", "ellipsis", "8E8E93"),
     ]
 
+    // Seeded categories never roasted.
+    static let sensitiveDefaults: Set<String> = ["Rent", "Bills", "Health"]
+    private static let sensitiveBackfillKey = "sensitiveCategoriesBackfilled"
+
     static func seedIfNeeded(_ context: ModelContext) {
-        let count = (try? context.fetchCount(FetchDescriptor<SpendCategory>())) ?? 0
-        guard count == 0 else { return }
-        for (index, item) in defaultCategories.enumerated() {
-            context.insert(SpendCategory(name: item.0, symbol: item.1, colorHex: item.2, sortOrder: index))
+        let existing = (try? context.fetch(FetchDescriptor<SpendCategory>())) ?? []
+        guard existing.isEmpty else {
+            backfillSensitive(existing)
+            try? context.save()
+            return
         }
+        for (index, item) in defaultCategories.enumerated() {
+            context.insert(SpendCategory(name: item.0, symbol: item.1, colorHex: item.2, sortOrder: index, isSensitive: sensitiveDefaults.contains(item.0)))
+        }
+        UserDefaults.standard.set(true, forKey: sensitiveBackfillKey)
         try? context.save()
+    }
+
+    // One-time flag for stores created earlier.
+    private static func backfillSensitive(_ categories: [SpendCategory]) {
+        guard !UserDefaults.standard.bool(forKey: sensitiveBackfillKey) else { return }
+        for category in categories where sensitiveDefaults.contains(category.name) { category.isSensitive = true }
+        UserDefaults.standard.set(true, forKey: sensitiveBackfillKey)
     }
 
     static let sampleMessages = """

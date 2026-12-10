@@ -187,6 +187,7 @@ final class SpendCategory {
     var symbol: String
     var colorHex: String
     var sortOrder: Int
+    var isSensitive: Bool = false
 
     @Relationship(deleteRule: .nullify, inverse: \Merchant.category)
     var merchants: [Merchant] = []
@@ -194,11 +195,12 @@ final class SpendCategory {
     @Relationship(deleteRule: .nullify, inverse: \LedgerEntry.categoryOverride)
     var overrides: [LedgerEntry] = []
 
-    init(name: String, symbol: String, colorHex: String, sortOrder: Int) {
+    init(name: String, symbol: String, colorHex: String, sortOrder: Int, isSensitive: Bool = false) {
         self.name = name
         self.symbol = symbol
         self.colorHex = colorHex
         self.sortOrder = sortOrder
+        self.isSensitive = isSensitive
     }
 }
 

@@ -150,7 +150,23 @@ nonisolated struct ReportPayload: Codable, Sendable, Equatable {
         var largestTx: LargestTx?
     }
 
+    enum Basis: String, Codable, Sendable { case fullPeriod, sameElapsedDays }
+
+    struct Period: Codable, Sendable, Equatable {
+        var isPartialPeriod: Bool
+        var daysElapsed: Int
+        var daysInPeriod: Int
+    }
+
+    struct SmallPurchases: Codable, Sendable, Equatable {
+        var count: Int
+        var thresholdFormatted: String
+        var totalFormatted: String
+    }
+
     struct Comparison: Codable, Sendable, Equatable {
+        var previousTotal: String
+        var basis: Basis
         var deltaAmount: String
         var deltaPercent: Int?
         var direction: Direction
@@ -161,12 +177,14 @@ nonisolated struct ReportPayload: Codable, Sendable, Equatable {
         var amount: String
         var sharePercent: Int
         var count: Int
+        var previousAmount: String?
         var deltaPercentVsPrev: Int?
     }
 
     struct Seller: Codable, Sendable, Equatable {
         var name: String
         var amount: String
+        var sharePercent: Int
         var count: Int
     }
 
@@ -193,6 +211,7 @@ nonisolated struct ReportPayload: Codable, Sendable, Equatable {
     }
 
     var currency: String
+    var period: Period
     var totals: Totals
     var vsPreviousPeriod: Comparison
     var byCategory: [Category]
@@ -200,6 +219,13 @@ nonisolated struct ReportPayload: Codable, Sendable, Equatable {
     var series: Series?
     var weekdayVsWeekend: WeekdayWeekend
     var balance: Balance?
+    var smallPurchases: SmallPurchases?
+    // Rendered by Swift only; never sent to the model.
+    var signals: [ReportSignal] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case currency, period, totals, vsPreviousPeriod, byCategory, topSellers, series, weekdayVsWeekend, balance, smallPurchases
+    }
 
     func json() -> String {
         let encoder = JSONEncoder()
@@ -208,16 +234,24 @@ nonisolated struct ReportPayload: Codable, Sendable, Equatable {
         return String(decoding: data, as: UTF8.self)
     }
 
+    // Values the templated insights may quote.
+    var insightValues: [String] {
+        groundingValues + signals.flatMap { [$0.subject] + $0.formattedValues }
+    }
+
     var groundingValues: [String] {
         var values = [currency, totals.spentFormatted, "\(totals.txCount)", totals.avgTx]
+        values += ["\(period.daysElapsed)", "\(period.daysInPeriod)", vsPreviousPeriod.previousTotal]
         if let largest = totals.largestTx { values += [largest.amount, largest.seller, largest.date] }
         values.append(vsPreviousPeriod.deltaAmount)
         if let percent = vsPreviousPeriod.deltaPercent { values.append("\(abs(percent))") }
         for category in byCategory {
             values += [category.name, category.amount, "\(category.sharePercent)", "\(category.count)"]
+            if let previous = category.previousAmount { values.append(previous) }
             if let delta = category.deltaPercentVsPrev { values.append("\(abs(delta))") }
         }
-        for seller in topSellers { values += [seller.name, seller.amount, "\(seller.count)"] }
+        for seller in topSellers { values += [seller.name, seller.amount, "\(seller.sharePercent)", "\(seller.count)"] }
+        if let small = smallPurchases { values += ["\(small.count)", small.thresholdFormatted, small.totalFormatted] }
         if let series {
             for point in series.points { values += [point.label, point.amount] }
             if let peak = series.peak { values += [peak.label, peak.amount] }
@@ -274,6 +308,8 @@ nonisolated enum ReportAggregator {
     static let maxCategories = 8
     static let maxSellers = 5
     static let maxPoints = 31
+    static let maxPayloadCategories = 5
+    static let maxPayloadPoints = 12
     static let uncategorized = "Uncategorized"
     static let other = "Other"
     static let minimumForTrend = 3
@@ -286,11 +322,18 @@ nonisolated enum ReportAggregator {
         previous: DateInterval,
         homeCurrency: String,
         calendar: Calendar,
-        now: Date = .now
+        now: Date = .now,
+        thresholds: SignalThresholds = .init()
     ) -> [CurrencyReport] {
         let scoped = accountNumber.map { number in transactions.filter { $0.accountNumber == number } } ?? transactions
         let current = scoped.filter { contains(interval, $0.date) }
-        let prior = scoped.filter { contains(previous, $0.date) }
+        let fullPrior = scoped.filter { contains(previous, $0.date) }
+        let partial = isPartial(interval, now: now)
+        let elapsed = dayCounts(in: interval, calendar: calendar, now: now)
+        let baseline = partial
+            ? DateInterval(start: previous.start, end: min(previous.end, calendar.date(byAdding: .day, value: elapsed.weekdays + elapsed.weekends, to: previous.start) ?? previous.end))
+            : previous
+        let prior = fullPrior.filter { contains(baseline, $0.date) }
         let spends = current.filter { $0.kind == .debit }
         let priorSpends = prior.filter { $0.kind == .debit }
 
@@ -308,15 +351,21 @@ nonisolated enum ReportAggregator {
                 currency: currency,
                 items: byCurrency[currency] ?? [],
                 priorItems: priorByCurrency[currency] ?? [],
-                balanceReadings: accountNumber == nil ? [] : (prior + current).filter {
+                balanceReadings: accountNumber == nil ? [] : (fullPrior + current).filter {
                     $0.balanceMinor != nil && ($0.balanceCurrency ?? $0.currency) == currency
                 },
                 kind: kind,
                 interval: interval,
                 calendar: calendar,
-                now: now
+                now: now,
+                partial: partial,
+                thresholds: thresholds
             )
         }
+    }
+
+    static func isPartial(_ interval: DateInterval, now: Date) -> Bool {
+        now >= interval.start && now < interval.end
     }
 
     private static func contains(_ interval: DateInterval, _ date: Date) -> Bool {
@@ -331,7 +380,9 @@ nonisolated enum ReportAggregator {
         kind: ReportPeriodKind,
         interval: DateInterval,
         calendar: Calendar,
-        now: Date
+        now: Date,
+        partial: Bool,
+        thresholds: SignalThresholds
     ) -> CurrencyReport {
         func fmt(_ minor: Int) -> String { Money.format(minor, currency: currency) }
 
@@ -352,6 +403,8 @@ nonisolated enum ReportAggregator {
         let priorTotal = priorItems.reduce(0) { $0 + $1.amountMinor }
         let delta = total - priorTotal
         let comparison = ReportPayload.Comparison(
+            previousTotal: fmt(priorTotal),
+            basis: partial ? .sameElapsedDays : .fullPeriod,
             deltaAmount: ReportFormat.signed(delta, currency: currency),
             deltaPercent: ReportFormat.percent(delta, of: priorTotal),
             direction: delta > 0 ? .up : (delta < 0 ? .down : .flat)
@@ -370,7 +423,7 @@ nonisolated enum ReportAggregator {
             peakDate = peak.flatMap { $0.amountMinor > 0 ? $0.date : nil }
             series = .init(
                 granularity: kind.granularity,
-                points: trend.map { .init(label: $0.label, amount: $0.amountText) },
+                points: downsample(trend, currency: currency),
                 peak: peak.flatMap { $0.amountMinor > 0 ? .init(label: $0.label, amount: $0.amountText) : nil }
             )
         }
@@ -378,10 +431,9 @@ nonisolated enum ReportAggregator {
         let days = dayCounts(in: interval, calendar: calendar, now: now)
         let weekendTotal = items.filter { calendar.isDateInWeekend($0.date) }.reduce(0) { $0 + $1.amountMinor }
         let weekdayTotal = total - weekendTotal
-        let split = ReportPayload.WeekdayWeekend(
-            weekdayAvg: days.weekdays > 0 ? fmt(ReportFormat.rounded(Decimal(weekdayTotal) / Decimal(days.weekdays))) : nil,
-            weekendAvg: days.weekends > 0 ? fmt(ReportFormat.rounded(Decimal(weekendTotal) / Decimal(days.weekends))) : nil
-        )
+        let weekdayAvg = days.weekdays > 0 ? ReportFormat.rounded(Decimal(weekdayTotal) / Decimal(days.weekdays)) : nil
+        let weekendAvg = days.weekends > 0 ? ReportFormat.rounded(Decimal(weekendTotal) / Decimal(days.weekends)) : nil
+        let split = ReportPayload.WeekdayWeekend(weekdayAvg: weekdayAvg.map(fmt), weekendAvg: weekendAvg.map(fmt))
 
         var balance: ReportPayload.Balance?
         var balanceStart: Int?, balanceEnd: Int?
@@ -394,17 +446,48 @@ nonisolated enum ReportAggregator {
             balance = .init(start: fmt(first), end: fmt(last), change: ReportFormat.signed(last - first, currency: currency))
         }
 
+        let small = items.filter { $0.amountMinor <= thresholds.smallPurchaseMinor }
+        let smallPurchases = small.isEmpty ? nil : ReportPayload.SmallPurchases(
+            count: small.count,
+            thresholdFormatted: fmt(thresholds.smallPurchaseMinor),
+            totalFormatted: fmt(small.reduce(0) { $0 + $1.amountMinor })
+        )
+
+        let signals = ReportSignals.compute(
+            items: items,
+            priorItems: priorItems,
+            currency: currency,
+            weekdayAvgMinor: weekdayAvg,
+            weekendAvgMinor: weekendAvg,
+            balanceStartMinor: balanceStart,
+            balanceEndMinor: balanceEnd,
+            calendar: calendar,
+            thresholds: thresholds
+        )
+
         let payload = ReportPayload(
             currency: currency,
+            period: .init(
+                isPartialPeriod: partial,
+                daysElapsed: days.weekdays + days.weekends,
+                daysInPeriod: calendar.dateComponents([.day], from: interval.start, to: interval.end).day ?? 0
+            ),
             totals: totals,
             vsPreviousPeriod: comparison,
-            byCategory: categoryShares.map {
-                .init(name: $0.name, amount: fmt($0.amount), sharePercent: $0.share, count: $0.count, deltaPercentVsPrev: $0.delta)
+            byCategory: categoryShares.prefix(maxPayloadCategories).map {
+                .init(
+                    name: $0.name, amount: fmt($0.amount), sharePercent: $0.share, count: $0.count,
+                    previousAmount: $0.previous > 0 ? fmt($0.previous) : nil, deltaPercentVsPrev: $0.delta
+                )
             },
-            topSellers: sellerShares.map { ReportPayload.Seller(name: $0.name, amount: fmt($0.amount), count: $0.count) },
+            topSellers: sellerShares.map {
+                ReportPayload.Seller(name: $0.name, amount: fmt($0.amount), sharePercent: ReportFormat.percent($0.amount, of: total) ?? 0, count: $0.count)
+            },
             series: series,
             weekdayVsWeekend: split,
-            balance: balance
+            balance: balance,
+            smallPurchases: smallPurchases,
+            signals: signals
         )
 
         let chart = ReportChartData(
@@ -449,14 +532,12 @@ nonisolated enum ReportAggregator {
         var amount: Int
         var count: Int
         var share: Int
+        var previous: Int
         var delta: Int?
     }
 
     private static func categories(items: [ReportTransaction], priorItems: [ReportTransaction], total: Int, currency: String) -> [CategoryTotal] {
-        func name(_ t: ReportTransaction) -> String {
-            guard let category = t.category?.trimmingCharacters(in: .whitespaces), !category.isEmpty else { return uncategorized }
-            return category
-        }
+        let name = categoryName
         let groups = Dictionary(grouping: items, by: name)
             .map { (name: $0.key, amount: $0.value.reduce(0) { $0 + $1.amountMinor }, count: $0.value.count) }
             .sorted { $0.amount != $1.amount ? $0.amount > $1.amount : $0.name < $1.name }
@@ -484,8 +565,24 @@ nonisolated enum ReportAggregator {
                 amount: group.amount,
                 count: group.count,
                 share: ReportFormat.percent(group.amount, of: total) ?? 0,
+                previous: prior,
                 delta: ReportFormat.percent(group.amount - prior, of: prior)
             )
+        }
+    }
+
+    static func categoryName(_ t: ReportTransaction) -> String {
+        guard let category = t.category?.trimmingCharacters(in: .whitespaces), !category.isEmpty else { return uncategorized }
+        return category
+    }
+
+    // Merge neighbours into at most maxPayloadPoints.
+    static func downsample(_ trend: [ReportChartData.TrendPoint], currency: String) -> [ReportPayload.Point] {
+        let size = max(1, Int((Double(trend.count) / Double(maxPayloadPoints)).rounded(.up)))
+        return stride(from: 0, to: trend.count, by: size).map { start in
+            let group = trend[start..<min(start + size, trend.count)]
+            let label = group.count == 1 ? group[group.startIndex].label : "\(group.first!.label)–\(group.last!.label)"
+            return .init(label: label, amount: Money.format(group.reduce(0) { $0 + $1.amountMinor }, currency: currency))
         }
     }
 

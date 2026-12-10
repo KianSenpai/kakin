@@ -95,15 +95,13 @@
           "package": "Libraries",
           "product-name": "BorderBeamKit",
           "build-phase": { "build-phase": "frameworks" },
-        },
-        {
-          "package": "Libraries",
-          "product-name": "ThinkingOrbsKit",
-          "build-phase": { "build-phase": "frameworks" },
-        },
-        {
+        }, {
           "package": "Libraries",
           "product-name": "DistortionWavesKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "Libraries",
+          "product-name": "ThinkingOrbsKit",
           "build-phase": { "build-phase": "frameworks" },
         },
       ],

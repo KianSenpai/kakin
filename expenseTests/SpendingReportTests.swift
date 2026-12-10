@@ -210,12 +210,13 @@ struct SpendingReportAggregationTests {
         var items = (1...10).map { Self.tx($0 * 1_000, day, category: "C\($0)") }
         items.append(Self.tx(500, day, category: nil))
         let report = try #require(Self.build(items, anchor: day, calendar: cal).first)
-        let categories = report.payload.byCategory
+        let categories = report.chart.categories
         #expect(categories.count == 8)
         #expect(categories.first?.name == "C10")
         #expect(categories.last?.name == "Other")
-        #expect(categories.last?.amount == Money.format(6_500, currency: "OMR"))
+        #expect(categories.last?.amountText == Money.format(6_500, currency: "OMR"))
         #expect(categories.last?.count == 4)
+        #expect(report.payload.byCategory.map(\.name) == ["C10", "C9", "C8", "C7", "C6"])
         #expect(report.chart.categories.reduce(0) { $0 + $1.amountMinor } == report.spentMinor)
     }
 
@@ -278,9 +279,11 @@ struct SpendingReportAggregationTests {
         #expect(Set(totals.keys) == ["spent", "spentFormatted", "txCount", "avgTx", "largestTx"])
         let series = try #require(object["series"] as? [String: Any])
         #expect(Set(series.keys) == ["granularity", "points", "peak"])
-        #expect((series["points"] as? [Any])?.count == 30)
+        #expect((series["points"] as? [Any])?.count == 10)
         let decoded = try JSONDecoder().decode(ReportPayload.self, from: Data(report.payload.json().utf8))
-        #expect(decoded == report.payload)
+        var expected = report.payload
+        expected.signals = []
+        #expect(decoded == expected)
     }
 }
 
@@ -311,17 +314,14 @@ struct SpendingReportValidationTests {
             headline: "You spent \(p.totals.spentFormatted) in November 2026.",
             topCategoryInsight: "Groceries led at 99.999 OMR.",
             topSellersInsight: "Carrefour was the top seller at \(p.topSellers[0].amount).",
-            trendInsight: "Spending peaked on \(p.series!.peak!.label).",
-            behaviourNotes: ["You made \(p.totals.txCount) purchases.", "About 47 small buys."],
-            attentionPoints: []
+            trendInsight: "Spending peaked on \(p.series!.peak!.label)."
         )
         let result = SpendingReportWriter.validated(draft, report: report, header: Self.header, fallback: fallback)
         #expect(result.headline == draft.headline)
         #expect(result.topCategoryInsight == fallback.topCategoryInsight)
         #expect(result.topSellersInsight == draft.topSellersInsight)
         #expect(result.trendInsight == draft.trendInsight)
-        #expect(result.behaviourNotes == fallback.behaviourNotes)
-        #expect(result.attentionPoints == fallback.attentionPoints)
+        #expect(result.insights == fallback.insights)
         #expect(result.usedModel)
     }
 
@@ -339,10 +339,9 @@ struct SpendingReportValidationTests {
         #expect(narrative.topCategoryInsight.contains("Groceries"))
         #expect(narrative.topSellersInsight.contains("Carrefour"))
         #expect(narrative.trendInsight != nil)
-        #expect(!narrative.behaviourNotes.isEmpty && narrative.behaviourNotes.count <= 3)
-        #expect(narrative.attentionPoints.count <= 2)
+        #expect(narrative.patterns.count <= 3 && narrative.attention.count <= 2)
         #expect(!narrative.usedModel)
-        for text in [narrative.headline, narrative.topCategoryInsight, narrative.topSellersInsight] + narrative.behaviourNotes {
+        for text in [narrative.headline, narrative.topCategoryInsight, narrative.topSellersInsight] + narrative.insights.map(\.text) {
             #expect(SpendingReportWriter.isGrounded(text, allowed: allowed), "\(text)")
         }
     }
@@ -355,7 +354,8 @@ struct SpendingReportValidationTests {
                                               seller: "Seller number \(i % 60)", category: "Category \(i % 25)")
         }
         let report = SpendingReportAggregationTests.build(items, anchor: anchor, calendar: cal).first!
-        #expect(report.payload.byCategory.count == 8)
+        #expect(report.payload.byCategory.count == 5)
+        #expect(report.chart.categories.count == 8)
         #expect(report.payload.topSellers.count == 5)
         #expect((report.payload.series?.points.count ?? 0) <= 31)
         #expect(SpendingReportWriter.prompt(for: report, header: Self.header).count <= SpendingReportWriter.maxPromptCharacters)

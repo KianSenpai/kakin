@@ -34,8 +34,8 @@ enum ReportBlock: Hashable, Identifiable {
             blocks.append(.categories(index))
             if !section.report.chart.sellers.isEmpty { blocks.append(.sellers(index)) }
             blocks.append(.insights(index))
-            if !section.narrative.behaviourNotes.isEmpty { blocks.append(.notes(index)) }
-            if !section.narrative.attentionPoints.isEmpty { blocks.append(.attention(index)) }
+            if !section.narrative.patterns.isEmpty { blocks.append(.notes(index)) }
+            if !section.narrative.attention.isEmpty { blocks.append(.attention(index)) }
             if section.report.payload.balance != nil { blocks.append(.balance(index)) }
         }
         if !result.others.isEmpty { blocks.append(.otherCurrencies) }
@@ -72,9 +72,9 @@ struct ReportBlockView: View {
         case .insights(let index):
             InsightTextCard(narrative: result.sections[index].narrative)
         case .notes(let index):
-            NoteListCard(title: "Patterns", symbol: "lightbulb", fill: Theme.pale, items: result.sections[index].narrative.behaviourNotes)
+            NoteListCard(title: "What stands out", subtitle: "Habits in this period's spending.", symbol: "lightbulb", fill: Theme.pale, items: result.sections[index].narrative.patterns)
         case .attention(let index):
-            NoteListCard(title: "Worth a look", symbol: "exclamationmark", fill: Theme.accent, items: result.sections[index].narrative.attentionPoints)
+            NoteListCard(title: "Worth a look", subtitle: "Changes you may want to check.", symbol: "exclamationmark", fill: Theme.accent, items: result.sections[index].narrative.attention)
         case .balance(let index):
             BalanceCard(report: result.sections[index].report, title: result.balanceLabel)
         case .otherCurrencies:
@@ -442,17 +442,21 @@ private struct InsightTextCard: View {
 
 private struct NoteListCard: View {
     let title: String
+    let subtitle: String
     let symbol: String
     let fill: Color
-    let items: [String]
+    let items: [ReportInsight]
 
     var body: some View {
         SummaryCard(title) {
             VStack(alignment: .leading, spacing: 14) {
-                ForEach(items, id: \.self) { item in
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
+                ForEach(items) { item in
                     HStack(alignment: .top, spacing: 14) {
                         GlyphTile(symbol: symbol, tint: .black, size: 30, shape: .rounded, filled: fill)
-                        Text(item)
+                        Text(item.text)
                             .font(.body)
                             .foregroundStyle(Theme.ink)
                             .fixedSize(horizontal: false, vertical: true)
