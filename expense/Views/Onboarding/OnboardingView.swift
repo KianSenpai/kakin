@@ -1,7 +1,5 @@
-//
 //  OnboardingView.swift
 //  expense
-//
 
 import SwiftUI
 

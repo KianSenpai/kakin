@@ -1,9 +1,6 @@
-//
 //  expenseTests.swift
 //  expenseTests
-//
 //  Created by Kian AliAkbari on 12/1/26.
-//
 
 import Foundation
 import SwiftData
@@ -79,6 +76,27 @@ struct MessageParserTests {
         let summary = PeriodSummary(entries: [entry], period: .year, interval: Period.year.interval(containing: entry.date))
         #expect(summary.spentMinor == 0)
         #expect(summary.receivedMinor == 0)
+    }
+
+    @Test @MainActor func refundReducesSpending() throws {
+        let container = try ModelContainer(
+            for: LedgerStore.schema,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let text = """
+        Card 4XXXXXXXXXXX1234 used for OMR 10.000 at SHOP on 05/12/2026 09:00:00.
+
+        Dear Customer, refund of OMR 4.000 from SHOP has been credited to your card 4XXXXXXXXXXX1234 on 06/12/2026 10:00:00.
+        """
+        let outcome = LedgerImporter(context: context).importMessages(MessageParser.parseAll(text), sender: nil)
+        #expect(outcome.added == 2)
+
+        let entries = try context.fetch(FetchDescriptor<LedgerEntry>())
+        let summary = PeriodSummary(entries: entries, period: .year, interval: Period.year.interval(containing: entries[0].date))
+        #expect(summary.spentMinor == 6_000)
+        #expect(summary.receivedMinor == 0)
+        #expect(summary.categorySlices.first?.totalMinor == 6_000)
     }
 
     @Test func accountCredit() throws {
@@ -175,7 +193,6 @@ struct MessageParserTests {
         #expect(entries.first?.account?.number == "0319XXXXXXXX0015")
         #expect(try context.fetch(FetchDescriptor<BankAccount>()).filter { $0.kind == .card }.count == 1)
 
-        // Keep the container alive; a context outlives a released container only until it traps.
         let otherContainer = try ModelContainer(for: LedgerStore.schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let other = otherContainer.mainContext
         let reverse = LedgerImporter(context: other)

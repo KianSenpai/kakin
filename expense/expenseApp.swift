@@ -1,9 +1,6 @@
-//
 //  expenseApp.swift
 //  expense
-//
 //  Created by Kian AliAkbari on 12/1/26.
-//
 
 import SwiftData
 import SwiftUI

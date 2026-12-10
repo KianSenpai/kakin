@@ -1,17 +1,13 @@
-//
 //  ReportBlocks.swift
 //  expense
-//
 
 import Charts
 import SwiftUI
 
-/// True while rendering the PDF. Blocks drop shadows and anything interactive.
 extension EnvironmentValues {
     @Entry var reportPrinting = false
 }
 
-/// One self-contained piece of the report. The screen stacks them; the PDF paginates between them.
 enum ReportBlock: Hashable, Identifiable {
     case header
     case currency(Int)
@@ -290,7 +286,6 @@ private struct TrendCard: View {
     }
 }
 
-/// One row per item: name and amount above a proportional bar.
 private struct ShareRow: View {
     let share: ReportChartData.Share
     let fraction: Double

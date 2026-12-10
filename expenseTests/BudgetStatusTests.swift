@@ -1,14 +1,11 @@
-//
 //  BudgetStatusTests.swift
 //  expenseTests
-//
 
 import Foundation
 import Testing
 @testable import expense
 
 struct BudgetStatusTests {
-    // Ratio is spent / 1000.
     private func eval(spent: Int, day: Int = 10, budget: Int = 3000, days: Int = 30, previous: BudgetState? = nil) -> (state: BudgetState, intensity: Double) {
         BudgetStatus.evaluate(monthlyBudget: budget, spent: spent, day: day, daysInMonth: days, previous: previous)
     }
@@ -59,7 +56,6 @@ struct BudgetStatusTests {
     }
 
     @Test func firstDay() {
-        // Exactly on pace.
         #expect(eval(spent: 100, day: 1).state == .alert)
         #expect(eval(spent: 160, day: 1).state == .lifeSupport)
         #expect(eval(spent: 0, day: 1).state == .calm)
@@ -94,7 +90,6 @@ struct BudgetStatusTests {
 
     @Test func remainingPerDayIncludesToday() {
         #expect(BudgetStatus.remainingPerDay(monthlyBudget: 3000, spent: 1000, day: 11, daysInMonth: 30) == 100)
-        // Divisor never below one.
         #expect(BudgetStatus.remainingPerDay(monthlyBudget: 3000, spent: 2900, day: 30, daysInMonth: 30) == 100)
         #expect(BudgetStatus.remainingPerDay(monthlyBudget: 3000, spent: 2900, day: 31, daysInMonth: 30) == 100)
     }

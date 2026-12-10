@@ -1,12 +1,9 @@
-//
 //  BudgetSceneStatic.swift
 //  expense
-//
 
 import SwiftUI
 
 extension View {
-    /// Positions within the room.
     func placed(_ r: CGRect) -> some View {
         frame(width: r.width, height: r.height).position(x: r.midX, y: r.midY)
     }
@@ -62,7 +59,6 @@ struct SceneBubble: View {
 
     var body: some View {
         ZStack {
-            // Mirrored so tail faces pig.
             Image("bubble").resizable().scaleEffect(x: -1, y: 1)
             Text(text)
                 .font(.system(size: 15, weight: .heavy, design: .rounded))
@@ -77,7 +73,6 @@ struct SceneBubble: View {
     }
 }
 
-/// Frozen composition per state.
 struct BudgetSceneStatic: View {
     let state: BudgetState
     let intensity: Double
@@ -99,11 +94,11 @@ struct BudgetSceneStatic: View {
                 Image("ecg_monitor").resizable().placed(Scenery.monitor)
                 Image("iv_drip").resizable().placed(Scenery.drip)
             }
-            flames(p: p, count: count, behindChair: true)
+            flames(p: p, count: count, isBehind: true)
             pig
             SceneTable()
             Image("mug").resizable().placed(Scenery.mug)
-            flames(p: p, count: count, behindChair: false)
+            flames(p: p, count: count, isBehind: false)
             if showPuffs { puffs(p: p, count: count) }
             SceneVignette(progress: p)
             if life { Color.red.opacity(0.09).frame(width: Scenery.room.width, height: Scenery.room.height) }
@@ -126,11 +121,11 @@ struct BudgetSceneStatic: View {
         .offset(y: life ? 6 : 0)
     }
 
-    private func flames(p: Double, count: Int, behindChair: Bool) -> some View {
+    private func flames(p: Double, count: Int, isBehind: Bool) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(0..<count, id: \.self) { i in
                 let slot = Scenery.slots[i]
-                if slot.behindChair == behindChair {
+                if slot.isBehind == isBehind {
                     let s = Scenery.flameScale(progress: p, slot: slot)
                     let size = CGSize(width: slot.size.width * s, height: slot.size.height * s)
                     Image(slot.imageName).resizable()

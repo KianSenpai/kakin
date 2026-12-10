@@ -1,11 +1,8 @@
-//
 //  FlameField.swift
 //  expense
-//
 
 import SwiftUI
 
-/// Fixed flame pool, allocated once.
 final class FlameField {
     private let n = Scenery.maxFlames
     private var from: [Double]
@@ -18,11 +15,9 @@ final class FlameField {
     private(set) var topX: [Double]
     private(set) var topY: [Double]
     private var scale: [Double]
-    /// Burning flames.
     private(set) var emitters: [Int]
     private(set) var emitterCount = 0
 
-    // Outer, mid, core per kind.
     private var images = [GraphicsContext.ResolvedImage?](repeating: nil, count: 6)
 
     private static let layerScale = [1.0, 0.9, 0.8]
@@ -44,7 +39,6 @@ final class FlameField {
         emitters = [Int](repeating: 0, count: Scenery.maxFlames)
     }
 
-    /// Underdamped spring step response.
     private static func spring(from a: Double, to b: Double, t: Double) -> Double {
         let wn = 2 * Double.pi / response
         let wd = wn * (1 - damping * damping).squareRoot()
@@ -59,7 +53,6 @@ final class FlameField {
         return max(0, Self.spring(from: from[i], to: to[i], t: e))
     }
 
-    /// Call before drawing.
     func update(t: Double, progress p: Double) {
         guard t != lastTime || p != lastProgress else { return }
         lastTime = t
@@ -94,7 +87,7 @@ final class FlameField {
         }
     }
 
-    func draw(into ctx: inout GraphicsContext, t: Double, behindChair: Bool) {
+    func draw(into ctx: inout GraphicsContext, t: Double, isBehind: Bool) {
         if images[0] == nil {
             for k in 0..<6 { images[k] = ctx.resolve(Image(Self.names[k])) }
         }
@@ -104,7 +97,7 @@ final class FlameField {
         for i in 0..<n {
             let slot = Scenery.slots[i]
             let s = scale[i]
-            guard slot.behindChair == behindChair, s > 0.002 else { continue }
+            guard slot.isBehind == isBehind, s > 0.002 else { continue }
             let seed = slot.seed
             let periodY = Scenery.lerp(0.35, 0.7, Scenery.rand(seed, 1))
             let periodSkew = Scenery.lerp(0.9, 1.4, Scenery.rand(seed, 2))

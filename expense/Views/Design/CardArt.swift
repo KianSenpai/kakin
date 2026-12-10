@@ -1,7 +1,5 @@
-//
 //  CardArt.swift
 //  expense
-//
 
 import CoreMotion
 import SwiftUI
@@ -19,7 +17,6 @@ struct SeededGenerator: RandomNumberGenerator {
         return z ^ (z >> 31)
     }
 
-    /// Stable across launches.
     static func seed(for text: String) -> UInt64 {
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for byte in text.utf8 { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01B3 }
@@ -27,7 +24,6 @@ struct SeededGenerator: RandomNumberGenerator {
     }
 }
 
-/// Shared tilt; runs only while shown.
 @MainActor
 final class TiltSource {
     static let shared = TiltSource()
@@ -110,7 +106,6 @@ struct CardArt: View {
         TimelineView(.animation) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             let live = TiltSource.shared.isLive
-            // Idle drift without sensors.
             let tx = live ? TiltSource.shared.x : sin(t * 0.55) * 0.8
             let ty = live ? TiltSource.shared.y : cos(t * 0.42) * 0.5
             Canvas { context, size in
@@ -134,12 +129,10 @@ struct CardArt: View {
             let lit = 0.5 + 0.5 * sin((center.x / size.width * 2.2 + tx * 1.4 + facet.phase * 3) * .pi)
             let bounds = path.boundingRect
 
-            // Plain facets: near-black, or white.
             let plain = light ? 0.86 + facet.tone * 0.11 : 0.025 + facet.tone * 0.075
             let face = facet.holo ? facet.shade + lit * 0.035 : plain + lit * (light ? -0.02 : 0.015)
             let tint: Double = light ? 0.05 : 0.3
 
-            // Soft shadows onto neighbours.
             context.drawLayer { layer in
                 layer.addFilter(.shadow(color: .black.opacity(light ? 0.22 : 0.55), radius: 9, x: 2, y: 5))
                 layer.fill(path, with: .color(Color(white: facet.holo && light ? 0.9 : face)))
@@ -154,7 +147,6 @@ struct CardArt: View {
             }
 
             if facet.holo {
-                // Hue follows tilt smoothly.
                 let base = facet.phase + tx * 0.5 + ty * 0.35 + center.x / size.width * 0.35
                 let span = size.width * 1.1
                 let origin = CGPoint(x: center.x - span / 2 + tx * 50, y: center.y - span * 0.3 + ty * 40)
@@ -187,7 +179,6 @@ struct CardArt: View {
 struct NetworkMark: View {
     let network: CardNetwork
 
-    /// Sized by width, not height.
     private var isWide: Bool { network == .visa || network == .amex || network == .discover }
 
     var body: some View {

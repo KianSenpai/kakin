@@ -1,4 +1,0 @@
-module BorderBeamKit {
-header "BorderBeamKit-Swift.h"
-export *
-}

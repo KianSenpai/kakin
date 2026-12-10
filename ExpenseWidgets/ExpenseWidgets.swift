@@ -1,7 +1,5 @@
-//
 //  ExpenseWidgets.swift
 //  ExpenseWidgets
-//
 
 import SwiftUI
 import WidgetKit

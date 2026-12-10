@@ -1,7 +1,5 @@
-//
 //  Theme.swift
 //  expense
-//
 
 import SwiftUI
 import UIKit
@@ -11,7 +9,6 @@ enum Theme {
     static let brandDeep = Color(rgb: 0x2B44FF)
     static let brandDeeper = Color(rgb: 0x1A2FB8)
     static let surface = Color.dynamic(light: 0xFFFFFF, dark: 0x1C1D20)
-    /// Fills only; text always black.
     static let accent = Color(rgb: 0xFFD60A)
     static let blue = Color(rgb: 0x3D7BFF)
     static let mint = Color(rgb: 0x3DEB9B)
@@ -25,7 +22,6 @@ enum Theme {
     static let fill = Color.dynamic(light: 0xE9EBF4, dark: 0x2A2B31)
     static let pink = Color(rgb: 0xFF3D8B)
     static let orange = Color(rgb: 0xFF7A1A)
-    static let violet = Color(rgb: 0x8A5CFF)
     static let ink = Color.dynamic(light: 0x000000, dark: 0xFFFFFF)
     static let muted = Color.dynamic(light: 0x5C5C61, dark: 0x9A9AA0)
     static let positive = Color.dynamic(light: 0x008A52, dark: 0x2EE59D)
@@ -118,9 +114,9 @@ struct MoneyHero: View {
 
     var body: some View {
         let split = Self.split(text)
-        (Text(split.prefix).font(.system(size: size * 0.5, weight: weight, design: .rounded))
-            + Text(split.whole).font(.system(size: size, weight: weight, design: .rounded))
-            + Text(split.fraction).font(.system(size: size * 0.5, weight: weight, design: .rounded)))
+        let small = Font.system(size: size * 0.5, weight: weight, design: .rounded)
+        let large = Font.system(size: size, weight: weight, design: .rounded)
+        Text("\(Text(split.prefix).font(small))\(Text(split.whole).font(large))\(Text(split.fraction).font(small))")
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)

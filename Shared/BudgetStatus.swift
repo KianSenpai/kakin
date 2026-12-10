@@ -1,7 +1,5 @@
-//
 //  BudgetStatus.swift
 //  expense
-//
 
 import Foundation
 
@@ -48,10 +46,8 @@ nonisolated enum BudgetState: Int, CaseIterable, Comparable, Sendable {
 }
 
 nonisolated enum BudgetStatus {
-    /// Margin required to downgrade.
     static let hysteresis = 0.03
 
-    /// avgDailySpend / baseAllowance.
     static func ratio(monthlyBudget: Int, spent: Int, day: Int, daysInMonth: Int) -> Double {
         let day = max(1, day)
         let days = max(1, daysInMonth)
@@ -60,7 +56,6 @@ nonisolated enum BudgetStatus {
         return Double(spent) * Double(days) / (Double(monthlyBudget) * Double(day))
     }
 
-    /// `previous` enables downgrade hysteresis.
     static func evaluate(
         monthlyBudget: Int,
         spent: Int,
@@ -97,14 +92,11 @@ nonisolated enum BudgetStatus {
         return min(max((ratio - state.lowerBound) / span, 0), 1)
     }
 
-    /// Negative when overspent.
     static func remainingPerDay(monthlyBudget: Int, spent: Int, day: Int, daysInMonth: Int) -> Int {
         let remainingDays = max(1, daysInMonth - day + 1)
         return (monthlyBudget - spent) / remainingDays
     }
 
-    /// Day and month length.
-    /// Day number and length of a budget cycle.
     static func cycleInputs(start: Date, end: Date, now: Date = .now, calendar: Calendar = .current) -> (day: Int, daysInMonth: Int) {
         let first = calendar.startOfDay(for: start)
         let days = max(1, calendar.dateComponents([.day], from: first, to: calendar.startOfDay(for: end)).day ?? 30)

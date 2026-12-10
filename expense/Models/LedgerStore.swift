@@ -1,7 +1,5 @@
-//
 //  LedgerStore.swift
 //  expense
-//
 
 import Foundation
 import SwiftData
@@ -134,30 +132,7 @@ struct LedgerImporter {
         }
 
         // Statements first, so payments settle.
-        for statement in statements {
-            let fingerprint = statement.fingerprint
-            guard !statementExists(fingerprint) else {
-                outcome.duplicates += 1
-                continue
-            }
-            let record = CardStatement(
-                fingerprint: fingerprint,
-                outstandingMinor: statement.outstandingMinor,
-                minimumMinor: statement.minimumMinor,
-                currency: statement.currency,
-                dueDate: statement.dueDate
-            )
-            context.insert(record)
-            let card = account(number: statement.cardNumber, kind: .card)
-            record.card = card
-            outcome.statementsAdded += 1
-            outcome.reminders.append(PaymentReminder(
-                id: record.reminderID,
-                cardName: card.displayName,
-                minimumText: Money.format(statement.minimumMinor, currency: statement.currency),
-                dueDate: statement.dueDate
-            ))
-        }
+        for statement in statements { add(statement, to: &outcome) }
 
         var seen = Set<String>()
         for message in messages {
@@ -166,48 +141,76 @@ struct LedgerImporter {
                 outcome.duplicates += 1
                 continue
             }
-
-            // Second message completes the first.
-            if message.isCardPayment, let destination = message.toAccountNumber {
-                let card = account(number: destination, kind: .card)
-                outcome.paidReminderIDs += settleStatements(of: card, paying: message.amountMinor)
-                if let existing = matchingPayment(message, to: card) {
-                    if existing.account == nil, !message.accountNumber.isEmpty {
-                        existing.account = account(number: message.accountNumber, kind: message.accountKind)
-                    }
-                    if message.accountNumber.isEmpty { existing.date = message.date }
-                    outcome.duplicates += 1
-                    continue
-                }
-            }
-
-            let entry = LedgerEntry(
-                fingerprint: fingerprint,
-                amountMinor: message.amountMinor,
-                currency: message.currency,
-                kind: message.kind,
-                date: message.date,
-                balanceMinor: message.balanceMinor,
-                rawMessage: message.raw,
-                sender: sender
-            )
-            context.insert(entry)
-            entry.balanceCurrency = message.balanceCurrency
-            if !message.accountNumber.isEmpty {
-                entry.account = account(number: message.accountNumber, kind: message.accountKind)
-            }
-            if let destination = message.toAccountNumber {
-                entry.toAccount = account(number: destination, kind: message.toAccountKind)
-            }
-            if let name = message.merchant {
-                let (place, isNew) = findOrCreateMerchant(named: name)
-                entry.merchant = place
-                if isNew { outcome.newPlaces.append(place) }
-            }
-            outcome.added += 1
+            add(message, fingerprint: fingerprint, sender: sender, to: &outcome)
         }
         try? context.save()
         return outcome
+    }
+
+    private func add(_ statement: ParsedStatement, to outcome: inout ImportOutcome) {
+        let fingerprint = statement.fingerprint
+        guard !statementExists(fingerprint) else {
+            outcome.duplicates += 1
+            return
+        }
+        let record = CardStatement(
+            fingerprint: fingerprint,
+            outstandingMinor: statement.outstandingMinor,
+            minimumMinor: statement.minimumMinor,
+            currency: statement.currency,
+            dueDate: statement.dueDate
+        )
+        context.insert(record)
+        let card = account(number: statement.cardNumber, kind: .card)
+        record.card = card
+        outcome.statementsAdded += 1
+        outcome.reminders.append(PaymentReminder(
+            id: record.reminderID,
+            cardName: card.displayName,
+            minimumText: Money.format(statement.minimumMinor, currency: statement.currency),
+            dueDate: statement.dueDate
+        ))
+    }
+
+    private func add(_ message: ParsedMessage, fingerprint: String, sender: String?, to outcome: inout ImportOutcome) {
+        // Second message completes the first.
+        if message.isCardPayment, let destination = message.toAccountNumber {
+            let card = account(number: destination, kind: .card)
+            outcome.paidReminderIDs += settleStatements(of: card, paying: message.amountMinor)
+            if let existing = matchingPayment(message, to: card) {
+                if existing.account == nil, !message.accountNumber.isEmpty {
+                    existing.account = account(number: message.accountNumber, kind: message.accountKind)
+                }
+                if message.accountNumber.isEmpty { existing.date = message.date }
+                outcome.duplicates += 1
+                return
+            }
+        }
+
+        let entry = LedgerEntry(
+            fingerprint: fingerprint,
+            amountMinor: message.amountMinor,
+            currency: message.currency,
+            kind: message.kind,
+            date: message.date,
+            balanceMinor: message.balanceMinor,
+            rawMessage: message.raw,
+            sender: sender
+        )
+        context.insert(entry)
+        entry.balanceCurrency = message.balanceCurrency
+        if !message.accountNumber.isEmpty {
+            entry.account = account(number: message.accountNumber, kind: message.accountKind)
+        }
+        if let destination = message.toAccountNumber {
+            entry.toAccount = account(number: destination, kind: message.toAccountKind)
+        }
+        if let name = message.merchant {
+            let (place, isNew) = findOrCreateMerchant(named: name)
+            entry.merchant = place
+            if isNew { outcome.newPlaces.append(place) }
+        }
+        outcome.added += 1
     }
 
     private func exists(_ fingerprint: String) -> Bool {

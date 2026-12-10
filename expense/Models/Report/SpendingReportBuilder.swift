@@ -1,13 +1,10 @@
-//
 //  SpendingReportBuilder.swift
 //  expense
-//
 
 import Foundation
 import Observation
 import SwiftData
 
-/// Spending in a currency other than the main report's.
 struct OtherCurrencySpend: Identifiable, Equatable {
     let currency: String
     let spentText: String
@@ -15,7 +12,6 @@ struct OtherCurrencySpend: Identifiable, Equatable {
     var id: String { currency }
 }
 
-/// A finished report: the main currency in full, other currencies as a summary.
 struct SpendingReportResult {
     struct Section: Identifiable {
         let report: CurrencyReport
@@ -34,7 +30,6 @@ struct SpendingReportResult {
     var balanceLabel: String { request.isCard ? "Available limit" : "Balance" }
 }
 
-/// Builds a report: copies the transactions, aggregates them off the main actor, then writes the text.
 @Observable
 final class SpendingReportBuilder {
     enum Phase: Equatable {
@@ -73,7 +68,6 @@ final class SpendingReportBuilder {
         phase = .writing
         var sections: [SpendingReportResult.Section] = []
         for report in reports.prefix(1) {
-            // Generation runs off the main actor. Cancelling this task cancels it too.
             let writer = Task.detached(priority: .userInitiated) {
                 await SpendingReportWriter.narrative(for: report, header: header)
             }
@@ -93,7 +87,6 @@ final class SpendingReportBuilder {
         phase = .finished
     }
 
-    /// Copies the entries in the current and previous periods into plain values.
     private static func snapshot(_ request: ReportRequest, context: ModelContext) -> [ReportTransaction] {
         let start = request.previous.start
         let end = request.interval.end

@@ -1,7 +1,5 @@
-//
 //  SpendingReportWriter.swift
 //  expense
-//
 
 import Foundation
 import FoundationModels
@@ -23,7 +21,6 @@ nonisolated struct SpendingReport {
     var attentionPoints: [String]
 }
 
-/// The model's raw output as plain values, before validation.
 nonisolated struct ReportDraft: Sendable, Equatable {
     var headline: String
     var topCategoryInsight: String
@@ -33,20 +30,16 @@ nonisolated struct ReportDraft: Sendable, Equatable {
     var attentionPoints: [String]
 }
 
-/// The text shown in a report section, from the model or from templates.
 nonisolated struct ReportNarrative: Sendable, Equatable {
     var headline: String
     var topCategoryInsight: String
     var topSellersInsight: String
-    /// Nil when there are too few transactions for a trend.
     var trendInsight: String?
     var behaviourNotes: [String]
     var attentionPoints: [String]
-    /// True when at least one field came from the on-device model.
     var usedModel: Bool
 }
 
-/// Header details shared by the prompt and the report screen.
 nonisolated struct ReportHeader: Sendable, Equatable {
     var accountName: String
     var periodLabel: String
@@ -70,7 +63,6 @@ nonisolated enum SpendingReportWriter {
         """
 
     static let timeout: Duration = .seconds(20)
-    /// Roughly 2,500 tokens at about 3.5 characters per token.
     static let maxPromptCharacters = 8_750
 
     static func prompt(for report: CurrencyReport, header: ReportHeader) -> String {
@@ -94,7 +86,6 @@ nonisolated enum SpendingReportWriter {
         """
     }
 
-    /// Writes the narrative for one section. Uses the model when available and falls back to templates field by field.
     static func narrative(for report: CurrencyReport, header: ReportHeader) async -> ReportNarrative {
         let fallback = template(for: report)
         guard AIEngine.isAvailable, !Task.isCancelled else { return fallback }
@@ -107,7 +98,6 @@ nonisolated enum SpendingReportWriter {
         return validated(generated, report: report, header: header, fallback: fallback)
     }
 
-    /// Runs one guided generation with a timeout. Any error, including cancellation, returns nil.
     private static func generate(prompt: String) async -> ReportDraft? {
         await withTaskGroup(of: ReportDraft?.self) { group in
             group.addTask {
@@ -134,7 +124,6 @@ nonisolated enum SpendingReportWriter {
 
     // MARK: Validation
 
-    /// Keeps a model field only if every number in it appears in the input data. Otherwise uses the template.
     static func validated(_ generated: ReportDraft, report: CurrencyReport, header: ReportHeader, fallback: ReportNarrative) -> ReportNarrative {
         let allowed = allowedNumbers(report: report, header: header)
         var usedModel = false
@@ -168,7 +157,6 @@ nonisolated enum SpendingReportWriter {
         )
     }
 
-    /// Numbers that may appear in model text: every number inside the formatted fields and the header.
     static func allowedNumbers(report: CurrencyReport, header: ReportHeader) -> Set<String> {
         let sources = report.payload.groundingValues + [header.periodLabel, header.startDate, header.endDate, header.accountName]
         return Set(sources.flatMap(numbers(in:)))
@@ -178,7 +166,6 @@ nonisolated enum SpendingReportWriter {
         numbers(in: text).allSatisfy(allowed.contains)
     }
 
-    /// Numeric tokens with grouping separators removed, e.g. "OMR 1,250.500" → ["1250.500"].
     static func numbers(in text: String) -> [String] {
         let grouping = Locale.current.groupingSeparator ?? ","
         return text.matches(of: /\d+(?:[.,\u{066B}\u{066C}\u{00A0}\u{202F}]\d+)*/).map { match in
@@ -190,7 +177,6 @@ nonisolated enum SpendingReportWriter {
         }
     }
 
-    /// Keeps at most `sentences` sentences. Uses NaturalLanguage so "OMR 3.250" isn't split.
     static func limit(_ text: String, sentences: Int) -> String {
         let tokenizer = NLTokenizer(unit: .sentence)
         tokenizer.string = text
@@ -201,7 +187,6 @@ nonisolated enum SpendingReportWriter {
 
     // MARK: Templates
 
-    /// Deterministic sentences built from the same data, so the report is complete without the model.
     static func template(for report: CurrencyReport) -> ReportNarrative {
         let p = report.payload
         let totals = p.totals

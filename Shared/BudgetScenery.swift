@@ -1,12 +1,9 @@
-//
 //  BudgetScenery.swift
 //  expense
-//
 
 import CoreGraphics
 import SwiftUI
 
-/// Shared layout, palette and curves.
 nonisolated enum Scenery {
     static let room = CGSize(width: 400, height: 300)
 
@@ -38,7 +35,6 @@ nonisolated enum Scenery {
 
     static func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
 
-    /// Piecewise-linear lookup, sorted points.
     static func piece(_ x: Double, _ points: [(Double, Double)]) -> Double {
         guard let first = points.first, let last = points.last else { return 0 }
         if x <= first.0 { return first.1 }
@@ -51,7 +47,6 @@ nonisolated enum Scenery {
 
     // MARK: Deterministic noise
 
-    /// Stateless hash in 0..<1.
     static func rand(_ seed: UInt32, _ channel: UInt32 = 0) -> Double {
         var x = seed &* 0x9E37_79B1 ^ (channel &+ 1) &* 0x85EB_CA6B
         x ^= x >> 15
@@ -68,7 +63,7 @@ nonisolated enum Scenery {
         let x: CGFloat
         let y: CGFloat
         let tall: Bool
-        let behindChair: Bool
+        let isBehind: Bool
         let seed: UInt32
 
         var size: CGSize { tall ? CGSize(width: 26, height: 78) : CGSize(width: 34, height: 54.4) }
@@ -77,7 +72,6 @@ nonisolated enum Scenery {
 
     static let maxFlames = 14
 
-    /// Ordered by ignition.
     static let slots: [Slot] = {
         let layout: [(CGFloat, CGFloat, Bool, Bool)] = [
             (30, 246, false, false), (372, 248, false, false),
@@ -89,7 +83,7 @@ nonisolated enum Scenery {
             (310, 282, false, false), (226, 246, true, true),
         ]
         return layout.enumerated().map { i, s in
-            Slot(x: s.0, y: s.1, tall: s.2, behindChair: s.3, seed: UInt32(i + 1) &* 7919)
+            Slot(x: s.0, y: s.1, tall: s.2, isBehind: s.3, seed: UInt32(i + 1) &* 7919)
         }
     }()
 
@@ -103,7 +97,6 @@ nonisolated enum Scenery {
         }
     }
 
-    /// Scale keys per progress.
     static let flameScaleKeys: [(Double, Double)] = [(0, 0.4), (1, 0.4), (2, 0.6), (3, 1.2), (4, 1.6)]
 
     static func flameScale(progress p: Double, slot: Slot) -> Double {

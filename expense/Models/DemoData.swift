@@ -1,7 +1,5 @@
-//
 //  DemoData.swift
 //  expense
-//
 
 import Foundation
 import SwiftData
@@ -32,7 +30,6 @@ enum DemoData {
         Shop(name: "SHELL MUSCAT", category: nil, range: 5...12, weight: 2, card: mainCard),
     ]
 
-    /// Seeded, so previews are stable.
     private struct Generator {
         var state: UInt64
         mutating func next() -> Double {
@@ -81,7 +78,7 @@ enum DemoData {
             for _ in 0..<random.int(0...3) {
                 let shop = weighted[random.int(0...(weighted.count - 1))]
                 guard let date = stamp(random.int(8...22), random.int(0...59)), date <= now else { continue }
-                let amount = (shop.range.lowerBound + random.next() * (shop.range.upperBound - shop.range.lowerBound) * 1000).rounded() / 1000
+                let amount = shop.range.lowerBound + random.next() * (shop.range.upperBound - shop.range.lowerBound)
                 let amountRounded = (amount * 20).rounded() / 20
                 limit[shop.card, default: 500] -= amountRounded
                 lines.append(String(

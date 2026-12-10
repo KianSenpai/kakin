@@ -1,7 +1,5 @@
-//
 //  CategoryCharts.swift
 //  expense
-//
 
 import Charts
 import SwiftData
@@ -99,7 +97,7 @@ struct CategoryBreakdownView: View {
                     id: key,
                     merchant: group.first?.merchant,
                     name: group.first?.merchant?.displayName ?? "No place name",
-                    totalMinor: group.reduce(0) { $0 + $1.homeMinor },
+                    totalMinor: group.reduce(0) { $0 + $1.spendMinor },
                     entries: group
                 )
             }

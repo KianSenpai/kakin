@@ -1,13 +1,10 @@
-//
 //  SpendingReportData.swift
 //  expense
-//
 
 import Foundation
 
 // MARK: - Period
 
-/// The span of time a spending report covers.
 nonisolated enum ReportPeriodKind: String, CaseIterable, Identifiable, Hashable, Sendable {
     case week, month, year
 
@@ -29,7 +26,6 @@ nonisolated enum ReportPeriodKind: String, CaseIterable, Identifiable, Hashable,
         }
     }
 
-    /// Size of one point in the trend series.
     var granularity: ReportPayload.Granularity {
         switch self {
         case .week, .month: .day
@@ -37,12 +33,10 @@ nonisolated enum ReportPeriodKind: String, CaseIterable, Identifiable, Hashable,
         }
     }
 
-    /// The week, month, or year containing `date`. Weeks start on the calendar's `firstWeekday`.
     func interval(containing date: Date, calendar: Calendar) -> DateInterval {
         calendar.dateInterval(of: component, for: date) ?? DateInterval(start: date, duration: 1)
     }
 
-    /// The equivalent period just before `interval`.
     func previous(_ interval: DateInterval, calendar: Calendar) -> DateInterval {
         let date = calendar.date(byAdding: component, value: -1, to: interval.start) ?? interval.start
         return self.interval(containing: date, calendar: calendar)
@@ -70,24 +64,20 @@ nonisolated enum ReportFormat {
         Date.FormatStyle(date: nil, time: nil, locale: calendar.locale ?? .autoupdatingCurrent, calendar: calendar, timeZone: calendar.timeZone)
     }
 
-    /// Long-form date like "7 Dec 2026".
     static func day(_ date: Date, calendar: Calendar) -> String {
         date.formatted(dateStyle(calendar).day().month(.abbreviated).year())
     }
 
-    /// "7–13 Dec 2026", in the locale's own order.
     static func range(_ interval: DateInterval, calendar: Calendar) -> String {
         let last = interval.end.addingTimeInterval(-1)
         let style = Date.IntervalFormatStyle(date: .abbreviated, time: .omitted, locale: calendar.locale ?? .autoupdatingCurrent, calendar: calendar, timeZone: calendar.timeZone)
         return style.format(interval.start..<last)
     }
 
-    /// "+OMR 4.000", "-OMR 4.000", or "OMR 0.000".
     static func signed(_ minor: Int, currency: String) -> String {
         minor > 0 ? "+" + Money.format(minor, currency: currency) : Money.format(minor, currency: currency)
     }
 
-    /// Rounds half away from zero to a whole number.
     static func rounded(_ value: Decimal) -> Int {
         var value = value
         var result = Decimal()
@@ -95,7 +85,6 @@ nonisolated enum ReportFormat {
         return NSDecimalNumber(decimal: result).intValue
     }
 
-    /// Whole-number percentage of `part` in `whole`. Nil when `whole` is zero.
     static func percent(_ part: Int, of whole: Int) -> Int? {
         guard whole != 0 else { return nil }
         return rounded(Decimal(part) * 100 / Decimal(whole))
@@ -104,7 +93,6 @@ nonisolated enum ReportFormat {
 
 // MARK: - Input
 
-/// A value copy of one `LedgerEntry`, so aggregation can run off the main actor.
 nonisolated struct ReportTransaction: Sendable, Equatable {
     var amountMinor: Int
     var currency: String
@@ -133,7 +121,6 @@ nonisolated struct ReportTransaction: Sendable, Equatable {
     }
 }
 
-/// What the user picked: an account (nil means all) and a period.
 nonisolated struct ReportRequest: Hashable, Sendable {
     var accountNumber: String?
     var accountName: String
@@ -145,7 +132,6 @@ nonisolated struct ReportRequest: Hashable, Sendable {
 
 // MARK: - Aggregated JSON
 
-/// The aggregated data given to the model. Every amount is pre-formatted, so the model never formats numbers.
 nonisolated struct ReportPayload: Codable, Sendable, Equatable {
     enum Granularity: String, Codable, Sendable { case day, week, month }
     enum Direction: String, Codable, Sendable { case up, down, flat }
@@ -166,7 +152,6 @@ nonisolated struct ReportPayload: Codable, Sendable, Equatable {
 
     struct Comparison: Codable, Sendable, Equatable {
         var deltaAmount: String
-        /// Nil when the previous period had no spending.
         var deltaPercent: Int?
         var direction: Direction
     }
@@ -212,10 +197,8 @@ nonisolated struct ReportPayload: Codable, Sendable, Equatable {
     var vsPreviousPeriod: Comparison
     var byCategory: [Category]
     var topSellers: [Seller]
-    /// Nil with fewer than three transactions.
     var series: Series?
     var weekdayVsWeekend: WeekdayWeekend
-    /// Only for a single account with balance readings.
     var balance: Balance?
 
     func json() -> String {
@@ -225,7 +208,6 @@ nonisolated struct ReportPayload: Codable, Sendable, Equatable {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// Every pre-formatted value and count in the payload. Model text may only use numbers found here.
     var groundingValues: [String] {
         var values = [currency, totals.spentFormatted, "\(totals.txCount)", totals.avgTx]
         if let largest = totals.largestTx { values += [largest.amount, largest.seller, largest.date] }
@@ -248,7 +230,6 @@ nonisolated struct ReportPayload: Codable, Sendable, Equatable {
 
 // MARK: - Chart data
 
-/// Numeric values behind the charts. Kept apart from the JSON so the model only sees formatted text.
 nonisolated struct ReportChartData: Sendable, Equatable {
     struct TrendPoint: Sendable, Equatable, Identifiable {
         var date: Date
@@ -275,7 +256,6 @@ nonisolated struct ReportChartData: Sendable, Equatable {
     var balanceEndMinor: Int?
 }
 
-/// One report section. Each currency gets its own; amounts are never summed across currencies.
 nonisolated struct CurrencyReport: Sendable, Equatable, Identifiable {
     var payload: ReportPayload
     var chart: ReportChartData
@@ -285,7 +265,6 @@ nonisolated struct CurrencyReport: Sendable, Equatable, Identifiable {
 
     var id: String { payload.currency }
     var currency: String { payload.currency }
-    /// Trend insight and chart need at least three purchases.
     var hasTrend: Bool { payload.series != nil }
 }
 
@@ -299,7 +278,6 @@ nonisolated enum ReportAggregator {
     static let other = "Other"
     static let minimumForTrend = 3
 
-    /// Builds one report per currency spent in the period. Empty when nothing was spent.
     static func build(
         transactions: [ReportTransaction],
         accountNumber: String?,
@@ -357,7 +335,6 @@ nonisolated enum ReportAggregator {
     ) -> CurrencyReport {
         func fmt(_ minor: Int) -> String { Money.format(minor, currency: currency) }
 
-        // Totals
         let total = items.reduce(0) { $0 + $1.amountMinor }
         let count = items.count
         let average = count > 0 ? ReportFormat.rounded(Decimal(total) / Decimal(count)) : 0
@@ -372,7 +349,6 @@ nonisolated enum ReportAggregator {
             }
         )
 
-        // Previous period
         let priorTotal = priorItems.reduce(0) { $0 + $1.amountMinor }
         let delta = total - priorTotal
         let comparison = ReportPayload.Comparison(
@@ -381,13 +357,10 @@ nonisolated enum ReportAggregator {
             direction: delta > 0 ? .up : (delta < 0 ? .down : .flat)
         )
 
-        // Categories
         let categoryShares = categories(items: items, priorItems: priorItems, total: total, currency: currency)
 
-        // Sellers
         let sellerShares = topSellers(items)
 
-        // Series
         var trend: [ReportChartData.TrendPoint] = []
         var series: ReportPayload.Series?
         var peakDate: Date?
@@ -402,7 +375,6 @@ nonisolated enum ReportAggregator {
             )
         }
 
-        // Weekday vs weekend, as average spending per day.
         let days = dayCounts(in: interval, calendar: calendar, now: now)
         let weekendTotal = items.filter { calendar.isDateInWeekend($0.date) }.reduce(0) { $0 + $1.amountMinor }
         let weekdayTotal = total - weekendTotal
@@ -411,7 +383,6 @@ nonisolated enum ReportAggregator {
             weekendAvg: days.weekends > 0 ? fmt(ReportFormat.rounded(Decimal(weekendTotal) / Decimal(days.weekends))) : nil
         )
 
-        // Balance: the last reading before the period, or else the first inside it, to the last inside it.
         var balance: ReportPayload.Balance?
         var balanceStart: Int?, balanceEnd: Int?
         let sortedReadings = balanceReadings.sorted { $0.date < $1.date }
@@ -452,7 +423,6 @@ nonisolated enum ReportAggregator {
         return CurrencyReport(payload: payload, chart: chart, spentMinor: total, previousSpentMinor: priorTotal, txCount: count)
     }
 
-    /// Label for purchases with no place name.
     static let uncategorizedSeller = "Unnamed seller"
 
     private struct SellerTotal {
@@ -461,7 +431,6 @@ nonisolated enum ReportAggregator {
         var count: Int
     }
 
-    /// Top sellers by amount. Purchases with no place name are left out.
     private static func topSellers(_ items: [ReportTransaction]) -> [SellerTotal] {
         var totals: [String: SellerTotal] = [:]
         for item in items {
@@ -483,7 +452,6 @@ nonisolated enum ReportAggregator {
         var delta: Int?
     }
 
-    /// Top categories by amount. Past `maxCategories`, the rest merge into "Other".
     private static func categories(items: [ReportTransaction], priorItems: [ReportTransaction], total: Int, currency: String) -> [CategoryTotal] {
         func name(_ t: ReportTransaction) -> String {
             guard let category = t.category?.trimmingCharacters(in: .whitespaces), !category.isEmpty else { return uncategorized }
@@ -539,7 +507,6 @@ nonisolated enum ReportAggregator {
         return points
     }
 
-    /// Weekday and weekend days elapsed in the period, up to and including today. Weekend days follow the calendar's locale.
     static func dayCounts(in interval: DateInterval, calendar: Calendar, now: Date) -> (weekdays: Int, weekends: Int) {
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
         let limit = min(interval.end, tomorrow)

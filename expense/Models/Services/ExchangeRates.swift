@@ -1,7 +1,5 @@
-//
 //  ExchangeRates.swift
 //  expense
-//
 
 import Foundation
 import Observation
@@ -11,7 +9,6 @@ final class ExchangeRates {
     static let shared = ExchangeRates()
     static let home = "OMR"
 
-    /// OMR per unit; fixed pegs only.
     static let defaults: [String: String] = [
         "USD": "0.3845",
         "AED": "0.1047",
@@ -58,6 +55,12 @@ extension LedgerEntry {
     var homeMinor: Int {
         ExchangeRates.shared.toHome(amountMinor, from: currency) ?? 0
     }
+
+    var isRefund: Bool { kind == .credit && merchant != nil }
+
+    var affectsSpending: Bool { kind == .debit || isRefund }
+
+    var spendMinor: Int { kind == .debit ? homeMinor : (isRefund ? -homeMinor : 0) }
 
     var homeAmountText: String? {
         guard isForeign, let converted = ExchangeRates.shared.toHome(amountMinor, from: currency) else { return nil }

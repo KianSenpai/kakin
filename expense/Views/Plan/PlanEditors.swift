@@ -1,7 +1,5 @@
-//
 //  PlanEditors.swift
 //  expense
-//
 
 import SwiftData
 import SwiftUI

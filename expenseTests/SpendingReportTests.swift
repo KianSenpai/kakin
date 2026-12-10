@@ -1,7 +1,5 @@
-//
 //  SpendingReportTests.swift
 //  expenseTests
-//
 
 import Foundation
 import PDFKit
@@ -9,7 +7,6 @@ import SwiftUI
 import Testing
 @testable import expense
 
-/// Fixed fixtures for the spending report aggregation and validation.
 struct SpendingReportAggregationTests {
 
     // MARK: Fixtures
@@ -52,7 +49,6 @@ struct SpendingReportAggregationTests {
     @Test func emptyPeriodHasNoSections() {
         let cal = Self.calendar()
         let anchor = Self.date(2026, 11, 15, in: cal)
-        // Only spending in the previous month, and income in this one.
         let reports = Self.build([
             Self.tx(5000, Self.date(2026, 10, 3, in: cal)),
             Self.tx(9000, Self.date(2026, 11, 3, in: cal), kind: .credit),
@@ -75,7 +71,6 @@ struct SpendingReportAggregationTests {
         #expect(p.vsPreviousPeriod.direction == .up)
         #expect(p.vsPreviousPeriod.deltaPercent == nil)
         #expect(p.byCategory.first?.sharePercent == 100)
-        // Fewer than three purchases: no trend.
         #expect(p.series == nil)
         #expect(!report.hasTrend)
         let narrative = SpendingReportWriter.template(for: report)
@@ -85,7 +80,6 @@ struct SpendingReportAggregationTests {
     @Test func averageUsesExactRounding() throws {
         let cal = Self.calendar()
         let day = Self.date(2026, 11, 15, in: cal)
-        // 1000 / 3 = 333.33… → 333; 2000 / 3 = 666.66… → 667.
         let a = try #require(Self.build([Self.tx(400, day), Self.tx(300, day), Self.tx(300, day)], anchor: day, calendar: cal).first)
         #expect(a.payload.totals.avgTx == Money.format(333, currency: "OMR"))
         let b = try #require(Self.build([Self.tx(1000, day), Self.tx(500, day), Self.tx(500, day)], anchor: day, calendar: cal).first)
@@ -126,10 +120,10 @@ struct SpendingReportAggregationTests {
         let anchor = Self.date(2026, 11, 15, in: cal)
         let interval = ReportPeriodKind.month.interval(containing: anchor, calendar: cal)
         let reports = Self.build([
-            Self.tx(1_000, interval.start),                          // first instant: included
-            Self.tx(2_000, interval.end.addingTimeInterval(-1)),     // last second: included
-            Self.tx(4_000, interval.end),                            // next month: excluded
-            Self.tx(8_000, interval.start.addingTimeInterval(-1)),   // previous month
+            Self.tx(1_000, interval.start),
+            Self.tx(2_000, interval.end.addingTimeInterval(-1)),
+            Self.tx(4_000, interval.end),
+            Self.tx(8_000, interval.start.addingTimeInterval(-1)),
         ], anchor: anchor, calendar: cal)
         let report = try #require(reports.first)
         #expect(report.spentMinor == 3_000)
@@ -137,7 +131,7 @@ struct SpendingReportAggregationTests {
     }
 
     @Test func weekStartFollowsLocale() {
-        let anchor = Self.date(2026, 12, 9, in: Self.calendar()) // Wednesday
+        let anchor = Self.date(2026, 12, 9, in: Self.calendar())
         let sunday = Self.calendar(firstWeekday: 1)
         let monday = Self.calendar(firstWeekday: 2)
         let saturday = Self.calendar(firstWeekday: 7)
@@ -145,14 +139,12 @@ struct SpendingReportAggregationTests {
         #expect(monday.component(.weekday, from: ReportPeriodKind.week.interval(containing: anchor, calendar: monday).start) == 2)
         #expect(saturday.component(.weekday, from: ReportPeriodKind.week.interval(containing: anchor, calendar: saturday).start) == 7)
 
-        // A Sunday purchase belongs to this week when weeks start on Sunday, and to last week when they start on Monday.
         let sundayPurchase = Self.date(2026, 12, 6, in: sunday)
         #expect(Self.build([Self.tx(1_000, sundayPurchase)], kind: .week, anchor: anchor, calendar: sunday).first?.spentMinor == 1_000)
         #expect(Self.build([Self.tx(1_000, sundayPurchase)], kind: .week, anchor: anchor, calendar: monday).isEmpty)
     }
 
     @Test func dstMonthHasOneBucketPerCalendarDay() throws {
-        // US daylight saving starts on 8 March 2026, so that day is 23 hours long.
         let cal = Self.calendar("America/New_York")
         let anchor = Self.date(2026, 3, 15, in: cal)
         let report = try #require(Self.build([
@@ -163,9 +155,9 @@ struct SpendingReportAggregationTests {
         let trend = report.chart.trend
         #expect(trend.count == 31)
         #expect(trend.allSatisfy { cal.component(.hour, from: $0.date) == 0 })
-        #expect(trend[7].amountMinor == 1_000)  // 8 March
-        #expect(trend[8].amountMinor == 2_000)  // 9 March
-        #expect(trend[30].amountMinor == 3_000) // 31 March
+        #expect(trend[7].amountMinor == 1_000)
+        #expect(trend[8].amountMinor == 2_000)
+        #expect(trend[30].amountMinor == 3_000)
         #expect(report.payload.series?.peak?.amount == Money.format(3_000, currency: "OMR"))
         #expect(report.payload.series?.granularity == .day)
     }
@@ -185,20 +177,17 @@ struct SpendingReportAggregationTests {
     }
 
     @Test func weekdayAndWeekendAveragesUseLocaleWeekend() throws {
-        // Week of Sun 6 – Sat 12 Dec 2026, weeks starting Sunday.
         let us = Self.calendar(locale: "en_US", firstWeekday: 1)
         let anchor = Self.date(2026, 12, 9, in: us)
         let items = [
-            Self.tx(7_000, Self.date(2026, 12, 6, in: us)),  // Sunday
-            Self.tx(5_000, Self.date(2026, 12, 7, in: us)),  // Monday
-            Self.tx(3_000, Self.date(2026, 12, 11, in: us)), // Friday
+            Self.tx(7_000, Self.date(2026, 12, 6, in: us)),
+            Self.tx(5_000, Self.date(2026, 12, 7, in: us)),
+            Self.tx(3_000, Self.date(2026, 12, 11, in: us)),
         ]
         let usReport = try #require(Self.build(items, kind: .week, anchor: anchor, calendar: us).first)
-        // US weekend is Sat–Sun: 7.000 over 2 days, 8.000 over 5 weekdays.
         #expect(usReport.payload.weekdayVsWeekend.weekendAvg == Money.format(3_500, currency: "OMR"))
         #expect(usReport.payload.weekdayVsWeekend.weekdayAvg == Money.format(1_600, currency: "OMR"))
 
-        // Oman's weekend is Fri–Sat: 3.000 over 2 days, 12.000 over 5 weekdays.
         let om = Self.calendar(locale: "en_OM", firstWeekday: 1)
         let omReport = try #require(Self.build(items, kind: .week, anchor: anchor, calendar: om).first)
         #expect(omReport.payload.weekdayVsWeekend.weekendAvg == Money.format(1_500, currency: "OMR"))
@@ -208,7 +197,6 @@ struct SpendingReportAggregationTests {
     @Test func currentPeriodOnlyCountsElapsedDays() {
         let cal = Self.calendar(locale: "en_US", firstWeekday: 1)
         let interval = ReportPeriodKind.week.interval(containing: Self.date(2026, 12, 9, in: cal), calendar: cal)
-        // Wednesday: Sun (weekend), Mon, Tue, Wed.
         let counts = ReportAggregator.dayCounts(in: interval, calendar: cal, now: Self.date(2026, 12, 9, 10, in: cal))
         #expect(counts.weekdays == 3)
         #expect(counts.weekends == 1)
@@ -226,7 +214,6 @@ struct SpendingReportAggregationTests {
         #expect(categories.count == 8)
         #expect(categories.first?.name == "C10")
         #expect(categories.last?.name == "Other")
-        // C3 + C2 + C1 + Uncategorized
         #expect(categories.last?.amount == Money.format(6_500, currency: "OMR"))
         #expect(categories.last?.count == 4)
         #expect(report.chart.categories.reduce(0) { $0 + $1.amountMinor } == report.spentMinor)
@@ -263,9 +250,9 @@ struct SpendingReportAggregationTests {
         let cal = Self.calendar()
         let anchor = Self.date(2026, 11, 15, in: cal)
         let items = [
-            Self.tx(1_000, Self.date(2026, 10, 30, in: cal), account: "A", balance: 100_000), // before: start
+            Self.tx(1_000, Self.date(2026, 10, 30, in: cal), account: "A", balance: 100_000),
             Self.tx(2_000, Self.date(2026, 11, 3, in: cal), account: "A", balance: 98_000),
-            Self.tx(3_000, Self.date(2026, 11, 9, in: cal), account: "A", balance: 95_000),  // last: end
+            Self.tx(3_000, Self.date(2026, 11, 9, in: cal), account: "A", balance: 95_000),
             Self.tx(9_000, Self.date(2026, 11, 9, in: cal), account: "B", balance: 1_000),
         ]
         let single = try #require(Self.build(items, anchor: anchor, account: "A", calendar: cal).first)
@@ -322,10 +309,10 @@ struct SpendingReportValidationTests {
         let fallback = SpendingReportWriter.template(for: report)
         let draft = ReportDraft(
             headline: "You spent \(p.totals.spentFormatted) in November 2026.",
-            topCategoryInsight: "Groceries led at 99.999 OMR.",                     // invented
+            topCategoryInsight: "Groceries led at 99.999 OMR.",
             topSellersInsight: "Carrefour was the top seller at \(p.topSellers[0].amount).",
             trendInsight: "Spending peaked on \(p.series!.peak!.label).",
-            behaviourNotes: ["You made \(p.totals.txCount) purchases.", "About 47 small buys."], // one invented
+            behaviourNotes: ["You made \(p.totals.txCount) purchases.", "About 47 small buys."],
             attentionPoints: []
         )
         let result = SpendingReportWriter.validated(draft, report: report, header: Self.header, fallback: fallback)
@@ -363,7 +350,6 @@ struct SpendingReportValidationTests {
     @Test func promptStaysWithinBudget() {
         let cal = Self.cal
         let anchor = SpendingReportAggregationTests.date(2026, 12, 15, in: cal)
-        // Many categories and sellers across a 31-day month.
         let items = (0..<2_000).map { i in
             SpendingReportAggregationTests.tx(1_000 + i, cal.date(byAdding: .hour, value: i % 740, to: SpendingReportAggregationTests.date(2026, 12, 1, 0, in: cal))!,
                                               seller: "Seller number \(i % 60)", category: "Category \(i % 25)")
@@ -376,7 +362,6 @@ struct SpendingReportValidationTests {
     }
 
     @Test func fallsBackWithoutModel() async {
-        // Without Apple Intelligence (e.g. most simulators) the narrative is the template.
         guard !AIEngine.isAvailable else { return }
         let report = Self.report
         let narrative = await SpendingReportWriter.narrative(for: report, header: Self.header)
@@ -393,7 +378,6 @@ struct SpendingReportValidationTests {
         let cal = Self.cal
         let anchor = SpendingReportAggregationTests.date(2026, 11, 10, in: cal)
         let interval = ReportPeriodKind.month.interval(containing: anchor, calendar: cal)
-        // Two currencies make the report long enough to need more than one page.
         let report = Self.report
         let usd = SpendingReportAggregationTests.build([
             SpendingReportAggregationTests.tx(10_000, anchor, currency: "USD", seller: "Amazon Retail", category: "Shopping"),
@@ -416,7 +400,6 @@ struct SpendingReportValidationTests {
         #expect(document.pageCount >= 2)
         let page = try #require(document.page(at: 0))
         #expect(page.bounds(for: .mediaBox).size == ReportPDF.pageSize)
-        // Text extraction wraps lines, so compare without whitespace.
         func squeezed(_ s: String) -> String { s.filter { !$0.isWhitespace } }
         let text = squeezed(try #require(document.string))
         #expect(text.contains(squeezed(result.sections[0].narrative.headline)))

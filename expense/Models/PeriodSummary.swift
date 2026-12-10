@@ -1,7 +1,5 @@
-//
 //  PeriodSummary.swift
 //  expense
-//
 
 import Foundation
 import SwiftData
@@ -59,7 +57,6 @@ enum Period: String, CaseIterable, Identifiable {
 
     static let monthStartKey = "monthStartDay"
 
-    /// Day of month the cycle begins, e.g. payday.
     static var monthStartDay: Int {
         let stored = UserDefaults.standard.integer(forKey: monthStartKey)
         return min(max(stored, 1), 31)
@@ -124,16 +121,9 @@ struct CategorySlice: Identifiable {
     var id: PersistentIdentifier? { category?.persistentModelID }
 }
 
-struct PlaceSlice: Identifiable {
-    let merchant: Merchant
-    let totalMinor: Int
-    let entries: [LedgerEntry]
-    var id: PersistentIdentifier { merchant.persistentModelID }
-}
-
 struct Bucket: Identifiable {
     let start: Date
-    let totalMinor: Int
+    var totalMinor: Int
     var id: Date { start }
 }
 
@@ -141,7 +131,7 @@ struct PeriodSummary {
     let period: Period
     let interval: DateInterval
     let entries: [LedgerEntry]
-    let debits: [LedgerEntry]
+    let spending: [LedgerEntry]
     let spentMinor: Int
     let receivedMinor: Int
     let currency: String
@@ -151,41 +141,27 @@ struct PeriodSummary {
         self.interval = interval
         let inRange = all.filter { $0.date >= interval.start && $0.date < interval.end }
         entries = inRange
-        debits = inRange.filter { $0.kind == .debit }
-        spentMinor = debits.reduce(0) { $0 + $1.homeMinor }
-        receivedMinor = inRange.filter { $0.kind == .credit }.reduce(0) { $0 + $1.homeMinor }
+        spending = inRange.filter(\.affectsSpending)
+        spentMinor = spending.reduce(0) { $0 + $1.spendMinor }
+        receivedMinor = inRange.filter { $0.kind == .credit && !$0.isRefund }.reduce(0) { $0 + $1.homeMinor }
 
-        // Foreign amounts converted to home.
         currency = ExchangeRates.home
     }
 
     var categorySlices: [CategorySlice] {
-        Dictionary(grouping: debits) { $0.category?.persistentModelID }
+        Dictionary(grouping: spending) { $0.category?.persistentModelID }
             .values
             .map { group in
-                CategorySlice(category: group.first?.category, totalMinor: group.reduce(0) { $0 + $1.homeMinor }, entries: group)
+                CategorySlice(category: group.first?.category, totalMinor: group.reduce(0) { $0 + $1.spendMinor }, entries: group)
             }
+            .filter { $0.totalMinor > 0 }
             .sorted { $0.totalMinor > $1.totalMinor }
-    }
-
-    var placeSlices: [PlaceSlice] {
-        Dictionary(grouping: debits.filter { $0.merchant != nil }) { $0.merchant!.persistentModelID }
-            .values
-            .compactMap { group in
-                guard let merchant = group.first?.merchant else { return nil }
-                return PlaceSlice(merchant: merchant, totalMinor: group.reduce(0) { $0 + $1.homeMinor }, entries: group)
-            }
-            .sorted { $0.totalMinor > $1.totalMinor }
-    }
-
-    var buckets: [Bucket] {
-        buckets(for: .spent)
     }
 
     func items(for flow: Flow) -> [LedgerEntry] {
         switch flow {
-        case .spent: debits
-        case .received: entries.filter { $0.kind == .credit }
+        case .spent: spending
+        case .received: entries.filter { $0.kind == .credit && !$0.isRefund }
         }
     }
 
@@ -198,28 +174,20 @@ struct PeriodSummary {
 
     func buckets(for flow: Flow) -> [Bucket] {
         let calendar = Calendar.current
-        let items = items(for: flow)
         var result: [Bucket] = []
         var cursor = interval.start
         while cursor < interval.end {
             guard let next = calendar.date(byAdding: period.bucket, value: 1, to: cursor) else { break }
-            let total = items
-                .filter { $0.date >= cursor && $0.date < next }
-                .reduce(0) { $0 + $1.homeMinor }
-            result.append(Bucket(start: cursor, totalMinor: total))
+            result.append(Bucket(start: cursor, totalMinor: 0))
             cursor = next
         }
-        return result
-    }
-
-    /// Stops at cutoff, not future.
-    func runningTotals(for flow: Flow, cutoff: Date? = nil) -> [Bucket] {
-        var sum = 0
-        var result: [Bucket] = []
-        for bucket in buckets(for: flow) {
-            if let cutoff, bucket.start > cutoff { break }
-            sum += bucket.totalMinor
-            result.append(Bucket(start: bucket.start, totalMinor: sum))
+        for item in items(for: flow) {
+            var low = 0, high = result.count
+            while low < high {
+                let mid = (low + high) / 2
+                if result[mid].start <= item.date { low = mid + 1 } else { high = mid }
+            }
+            if low > 0, item.date < interval.end { result[low - 1].totalMinor += flow == .spent ? item.spendMinor : item.homeMinor }
         }
         return result
     }

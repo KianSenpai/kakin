@@ -1,7 +1,5 @@
-//
 //  InsightsView.swift
 //  expense
-//
 
 import SwiftUI
 
@@ -62,42 +60,5 @@ struct InsightsView: View {
         .background(Theme.background)
         .navigationTitle("Insights")
         .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-struct InsightsPill: View {
-    let insights: [Insight]
-
-    var body: some View {
-        if let first = insights.first {
-            NavigationLink {
-                InsightsView(insights: insights)
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "sparkles")
-                        .font(.body.weight(.medium))
-                    Text(first.title)
-                        .font(.subheadline.weight(.medium))
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    if insights.count > 1 {
-                        Text("+\(insights.count - 1)")
-                            .font(.footnote.weight(.medium))
-                            .monospacedDigit()
-                            .opacity(0.7)
-                    }
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                }
-                .foregroundStyle(Theme.background)
-                .padding(.horizontal, 20)
-                .frame(minHeight: 56)
-                .background(Theme.ink, in: .capsule)
-                .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 20)
-            .accessibilityHint("Opens all insights")
-        }
     }
 }

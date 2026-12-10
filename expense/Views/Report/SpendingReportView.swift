@@ -1,21 +1,17 @@
-//
 //  SpendingReportView.swift
 //  expense
-//
 
 import DistortionWavesKit
 import SwiftData
 import SwiftUI
 import ThinkingOrbsKit
 
-/// The account picked in step 1. A nil number means all accounts.
 struct ReportAccountChoice: Hashable {
     let number: String?
     let name: String
     let isCard: Bool
 }
 
-/// Entry point: pick an account, pick a period, then view and export the report.
 struct SpendingReportFlow: View {
     static let drawerRadius: CGFloat = 40
     @Query(sort: \BankAccount.number) private var accounts: [BankAccount]
@@ -67,7 +63,6 @@ private struct ReportPeriodPicker: View {
     @State private var showsReport = false
     @State private var reportReady = false
     @State private var button = CGRect.zero
-    /// Matches the drawer's corners so the wave's rim follows its border.
     private static var waveStyle: DistortionWaveStyle {
         var style = DistortionWaveStyle(type: .vertical)
         style.cornerRadius = SpendingReportFlow.drawerRadius
@@ -87,7 +82,6 @@ private struct ReportPeriodPicker: View {
             previous: kind.previous(interval, calendar: calendar)
         )
 
-        // No ScrollView: the wave's shader can't render UIKit-backed views.
         let picker = VStack(spacing: 0) {
             DrawerHeader(title: account.name, backLabel: "Accounts") { dismiss() }
             VStack(spacing: 24) {
@@ -138,7 +132,6 @@ private struct ReportPeriodPicker: View {
             .background(Theme.drawer)
         }
         .overlay {
-            // The report scrolls, so it sits above the wave once the wave has passed.
             if showsReport {
                 SpendingReportScreen(request: request) {
                         reportReady = false
@@ -150,7 +143,6 @@ private struct ReportPeriodPicker: View {
             }
         }
         .coordinateSpace(name: Self.waveSpace)
-        // The wave fills the whole drawer, header included.
         .ignoresSafeArea()
         .background(Theme.drawer)
         .toolbar(.hidden, for: .navigationBar)
@@ -278,14 +270,12 @@ struct SpendingReportScreen: View {
         }
     }
 
-    /// The PDF only lives for the share sheet.
     private func removeExport() {
         let directory = FileManager.default.temporaryDirectory.appending(path: "Reports", directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: directory)
     }
 }
 
-/// Title row inside the drawer, drawn by hand so the wave can cover it.
 private struct DrawerHeader<Trailing: View>: View {
     let title: String
     let backLabel: String
@@ -330,7 +320,6 @@ extension DrawerHeader where Trailing == EmptyView {
     }
 }
 
-/// Shown while the report builds, and behind the wave.
 private struct ReportWaitingView: View {
     let phase: SpendingReportBuilder.Phase
 

@@ -1,9 +1,6 @@
-//
 //  expenseUITests.swift
 //  expenseUITests
-//
 //  Created by Kian AliAkbari on 12/1/26.
-//
 
 import XCTest
 

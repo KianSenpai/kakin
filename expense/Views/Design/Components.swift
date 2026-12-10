@@ -1,7 +1,5 @@
-//
 //  Components.swift
 //  expense
-//
 
 import SwiftUI
 
@@ -161,7 +159,6 @@ struct EntryRow: View {
                     .lineLimit(1)
                     .fixedSize()
                     .foregroundStyle(entry.kind == .credit ? Theme.positive : Theme.ink)
-                // Foreign amounts show OMR too.
                 if entry.isForeign {
                     Text(entry.homeAmountText ?? "No rate")
                         .font(.caption)
@@ -243,29 +240,5 @@ struct SegmentBar: View {
 struct HairlineDivider: View {
     var body: some View {
         Rectangle().fill(Theme.hairline).frame(height: 1)
-    }
-}
-
-struct ProgressRing: View {
-    let progress: Double
-    var track: Color = .white.opacity(0.22)
-    var fill: Color = Theme.accent
-    var text: Color = .white
-
-    var body: some View {
-        let value = min(max(progress, 0), 1)
-        ZStack {
-            Circle().stroke(track, lineWidth: 7)
-            Circle()
-                .trim(from: 0, to: value)
-                .stroke(fill, style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            Text("\(Int((progress * 100).rounded()))%")
-                .font(.caption2.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(text)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(Int((progress * 100).rounded())) percent")
     }
 }

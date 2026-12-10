@@ -1,11 +1,8 @@
-//
 //  SmokeEmitter.swift
 //  expense
-//
 
 import SwiftUI
 
-/// Stateless smoke particles.
 final class SmokeEmitter {
     static let capacity = 60
     private var image: GraphicsContext.ResolvedImage?
@@ -16,7 +13,6 @@ final class SmokeEmitter {
         if image == nil { image = ctx.resolve(Image("smoke_puff")) }
         guard let image else { return }
 
-        // Alert smoke hugs ceiling.
         let ceilingMode = 1 - Scenery.ramp(p, 2.0, 2.6)
         let maxOpacity = Scenery.lerp(0.5, 0.25, ceilingMode)
         let tone = Scenery.lerp(1, 0.517, Scenery.ramp(p, 1, 4))

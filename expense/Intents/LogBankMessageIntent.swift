@@ -1,7 +1,5 @@
-//
 //  LogBankMessageIntent.swift
 //  expense
-//
 
 import AppIntents
 import Foundation
@@ -34,13 +32,11 @@ struct LogBankMessageIntent: AppIntent {
         let context = LedgerStore.container.mainContext
         LedgerStore.seedIfNeeded(context)
 
-        // First run confirms shortcut setup.
         UserDefaults.standard.set(true, forKey: SetupKeys.shortcutConnected)
 
         var parsed = MessageParser.parseAll(message)
         let statements = MessageParser.parseStatements(message)
         if parsed.isEmpty && statements.isEmpty {
-            // Unknown format: try on-device model.
             parsed = await MessageExtractor.aiFallback(for: message)
         }
 
@@ -49,7 +45,7 @@ struct LogBankMessageIntent: AppIntent {
         }
 
         let outcome = LedgerImporter(context: context).importMessages(parsed, statements: statements, sender: sender)
-        WidgetSync.refresh(LedgerStore.active.mainContext)
+        WidgetSync.refresh(context)
         PaymentNotifier.cancel(outcome.paidReminderIDs)
         await PaymentNotifier.schedule(outcome.reminders)
 

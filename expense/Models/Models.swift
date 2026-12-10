@@ -1,7 +1,5 @@
-//
 //  Models.swift
 //  expense
-//
 
 import Foundation
 import SwiftData
@@ -9,7 +7,6 @@ import SwiftData
 nonisolated enum EntryKind: String, Codable, CaseIterable, Sendable {
     case debit
     case credit
-    /// Between own accounts; not spending.
     case transfer
 }
 
@@ -34,10 +31,8 @@ final class LedgerEntry {
     var importedAt: Date
 
     var account: BankAccount?
-    /// Transfer destination.
     var toAccount: BankAccount?
     var merchant: Merchant?
-    /// Overrides the place's category.
     var categoryOverride: SpendCategory?
 
     init(
@@ -76,7 +71,7 @@ final class LedgerEntry {
     var kindLabel: String {
         switch kind {
         case .debit: "Spent"
-        case .credit: "Received"
+        case .credit: isRefund ? "Refund" : "Received"
         case .transfer: "Transfer"
         }
     }
@@ -174,7 +169,6 @@ final class CardStatement {
 
     var reminderID: String { "statement-" + fingerprint }
 
-    /// Shows a week before due date.
     var showsReminder: Bool {
         guard !isDismissed, paidAt == nil else { return false }
         let start = Calendar.current.date(byAdding: .day, value: -7, to: dueDate) ?? dueDate
@@ -240,6 +234,10 @@ final class Budget {
     init(limitMinor: Int, category: SpendCategory?) {
         self.limitMinor = limitMinor
         self.category = category
+    }
+
+    static func overallLimit(in budgets: [Budget]) -> Int? {
+        budgets.first { $0.category == nil && $0.limitMinor > 0 }?.limitMinor
     }
 }
 

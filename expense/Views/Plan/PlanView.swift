@@ -1,7 +1,5 @@
-//
 //  PlanView.swift
 //  expense
-//
 
 import SwiftData
 import SwiftUI
@@ -291,7 +289,7 @@ private struct BudgetRow: View {
 
     var body: some View {
         let spent = budget.category.map { category in
-            month.debits.filter { $0.category?.persistentModelID == category.persistentModelID }.reduce(0) { $0 + $1.homeMinor }
+            month.spending.filter { $0.category?.persistentModelID == category.persistentModelID }.reduce(0) { $0 + $1.spendMinor }
         } ?? month.spentMinor
         let ratio = budget.limitMinor > 0 ? Double(spent) / Double(budget.limitMinor) : 0
         let over = ratio > 1

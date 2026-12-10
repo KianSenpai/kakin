@@ -1,7 +1,5 @@
-//
 //  MessageParser.swift
 //  expense
-//
 
 import Foundation
 
@@ -48,7 +46,7 @@ nonisolated enum MessageParser {
             + #"\s+used\s+for\s+"# + currency + #"\s*"# + amount
             + #"\s+at\s+(.+?)\s+on\s+"# + date
             + #"(?:\.?\s*Available\s+(?:limit|balance)\s+(?:is\s+)?"# + currency + #"\s*"# + amount + ")?"
-        return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+        return regex(pattern)
     }()
 
     private static let accountMovement: NSRegularExpression = {
@@ -57,7 +55,7 @@ nonisolated enum MessageParser {
             + #"\s+(?:to|from|in|into)\s+your\s+(?:a/c|acct|account)\s+"# + account
             + #"\s+on\s+"# + date
             + #"(?:\.?\s*(?:New\s+)?Available\s+Balance\s+is\s+"# + currency + #"\s*"# + amount + ")?"
-        return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+        return regex(pattern)
     }()
 
     private static let transfer: NSRegularExpression = {
@@ -66,7 +64,7 @@ nonisolated enum MessageParser {
             + #"\s+and\s+credited\s+to\s+your\s+(?:a/c|acct|account)\s+"# + account
             + #"\s+on\s+"# + date
             + #"(?:\.?\s*(?:New\s+)?Available\s+Balance\s+is\s+"# + currency + #"\s*"# + amount + ")?"
-        return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+        return regex(pattern)
     }()
 
     private static let received: NSRegularExpression = {
@@ -74,21 +72,21 @@ nonisolated enum MessageParser {
             + #"\s+from\s+(.+?)\s+in\s+your\s+(?:a/c|acct|account)\s+"# + account
             + #"(?:[^\n]*?Txn\s+Id\s+([A-Z0-9]+))?"#
             + #"(?:\.?\s*Avl\s+Bal(?:ance)?\s+(?:is\s+)?"# + currency + #"\s*"# + amount + ")?"
-        return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+        return regex(pattern)
     }()
 
     private static let cardPayment: NSRegularExpression = {
         let pattern = #"Your\s+(?:a/c|acct|account)\s+(?:no\.?\s+)?"# + account
             + #"\s+has\s+been\s+debited\s+for\s+an\s+amt\s+of\s+"# + currency + #"\s*"# + amount
             + #"\s+as\s+payment\s+towards\s+.+?Credit\s+Card\s+No\.?\s+"# + account
-        return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+        return regex(pattern)
     }()
 
     private static let cardPaymentReceipt: NSRegularExpression = {
         let pattern = #"Payment\s+of\s+"# + currency + #"\s*"# + amount
             + #"\s+has\s+been\s+credited\s+(?:on|to)\s+your\s+card\s+"# + account
             + #"\s+on\s+"# + date
-        return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+        return regex(pattern)
     }()
 
     private static let statement: NSRegularExpression = {
@@ -96,15 +94,19 @@ nonisolated enum MessageParser {
             + #"\s+has\s+been\s+sent\s+with\s+an\s+outstanding\s+amount\s+of\s+"# + currency + #"\s*-?\s*"# + amount
             + #"\.?\s*The\s+minimum\s+amount\s+of\s+"# + currency + #"\s*-?\s*"# + amount
             + #"\s+is\s+due\s+on\s+(\d{1,2}/\d{1,2}/\d{2,4})"#
-        return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+        return regex(pattern)
     }()
 
     private static let cardRefund: NSRegularExpression = {
         let pattern = #"refund\s+of\s+"# + currency + #"\s*"# + amount
             + #"\s+from\s+(.+?)\s+has\s+been\s+(?:initiated|processed|credited)\s+(?:on|to)\s+your\s+card\s+"# + account
             + #"\s+on\s+"# + date
-        return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+        return regex(pattern)
     }()
+
+    private static func regex(_ pattern: String) -> NSRegularExpression {
+        try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+    }
 
     static func parseStatements(_ text: String) -> [ParsedStatement] {
         let ns = text as NSString
@@ -313,7 +315,6 @@ nonisolated enum MessageParser {
         }
         ranges.sort { $0.location < $1.location }
 
-        // Blank line separates neighbouring messages.
         var leftover = ""
         var cursor = 0
         for range in ranges where range.location >= cursor {

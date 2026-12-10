@@ -1,7 +1,5 @@
-//
 //  BudgetWidget.swift
 //  ExpenseWidgets
-//
 
 import SwiftUI
 import WidgetKit
@@ -12,7 +10,6 @@ struct BudgetEntry: TimelineEntry {
     let intensity: Double
     let remainingMinor: Int
     let currency: String
-    /// Budget used, 0...1.
     let spentFraction: Double
     let hasBudget: Bool
     var categories: [WidgetSnapshot.Category] = []

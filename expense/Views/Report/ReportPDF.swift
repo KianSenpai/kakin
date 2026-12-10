@@ -1,14 +1,10 @@
-//
 //  ReportPDF.swift
 //  expense
-//
 
 import SwiftUI
 import UIKit
 
-/// Renders a report as a paginated, vector PDF. Cards and charts are never split across pages.
 enum ReportPDF {
-    /// US Letter where the locale uses US measurements, A4 elsewhere.
     static var pageSize: CGSize {
         Locale.current.measurementSystem == .us
             ? CGSize(width: 612, height: 792)
@@ -28,14 +24,12 @@ enum ReportPDF {
         return "spending-report_\(account)_\(period)_\(formatter.string(from: result.generatedAt)).pdf"
     }
 
-    /// Lowercase ASCII letters and digits joined by hyphens.
     static func slug(_ text: String) -> String {
         let folded = text.applyingTransform(.toLatin, reverse: false)?.applyingTransform(.stripDiacritics, reverse: false) ?? text
         let parts = folded.lowercased().split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }
         return parts.isEmpty ? "report" : parts.joined(separator: "-")
     }
 
-    /// Writes the PDF to a temporary file and returns its URL. The caller deletes it after sharing.
     static func render(_ result: SpendingReportResult, layoutDirection: LayoutDirection) throws -> URL {
         let page = pageSize
         let width = page.width - margin * 2
@@ -59,7 +53,6 @@ enum ReportPDF {
             return renderer
         }
 
-        // Measure each block, then fill pages in order.
         let blocks = ReportBlock.blocks(for: result).map { renderer(ReportBlockView(block: $0, result: result), width: width) }
         let sizes = blocks.map { block in
             var size = CGSize.zero
@@ -95,7 +88,6 @@ enum ReportPDF {
 
         let background = UIColor(Theme.background).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)).cgColor
 
-        /// Draws `renderer` with its top edge `top` points below the top margin, scaled down if it's taller than a page.
         func draw(_ renderer: ImageRenderer<AnyView>, top: CGFloat, maxHeight: CGFloat) {
             renderer.render { size, render in
                 let scale = size.height > maxHeight ? maxHeight / size.height : 1
@@ -158,7 +150,6 @@ private struct PDFPageFooter: View {
     }
 }
 
-/// The system share sheet for a file. Calls `onFinish` once sharing completes or is cancelled.
 struct ShareFileSheet: UIViewControllerRepresentable {
     let url: URL
     let onFinish: () -> Void

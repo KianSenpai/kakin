@@ -1,18 +1,13 @@
-//
 //  BudgetBurnView.swift
 //  expense
-//
 
 import SwiftUI
 import UIKit
 
-/// Animated budget-health scene.
 struct BudgetBurnView: View {
     let state: BudgetState
     let intensity: Double
-    /// Preformatted amount.
     var remainingPerDay: String?
-    var showsPill = true
     var cornerRadius: CGFloat = 24
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,8 +17,7 @@ struct BudgetBurnView: View {
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var kit = FireKit()
 
-    init(state: BudgetState, intensity: Double, remainingPerDay: String? = nil, showsPill: Bool = true, cornerRadius: CGFloat = 24) {
-        self.showsPill = showsPill
+    init(state: BudgetState, intensity: Double, remainingPerDay: String? = nil, cornerRadius: CGFloat = 24) {
         self.cornerRadius = cornerRadius
         self.state = state
         self.intensity = intensity
@@ -51,7 +45,6 @@ struct BudgetBurnView: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .aspectRatio(Scenery.room.width / Scenery.room.height, contentMode: .fit)
-        .overlay(alignment: .bottom) { remainingPill }
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .onAppear { onScreen = true }
         .onDisappear { onScreen = false }
@@ -67,19 +60,6 @@ struct BudgetBurnView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
-    }
-
-    @ViewBuilder private var remainingPill: some View {
-        if showsPill, let remainingPerDay {
-            Text("\(remainingPerDay) / day")
-                .font(.system(.footnote, design: .rounded, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(.black.opacity(0.55), in: Capsule())
-                .padding(.bottom, 10)
-        }
     }
 
     private var accessibilityText: String {
@@ -100,7 +80,6 @@ struct BudgetBurnView: View {
     }
 }
 
-/// Long-lived particle pools.
 final class FireKit {
     let flames = FlameField()
     let smoke = SmokeEmitter()
@@ -108,7 +87,6 @@ final class FireKit {
     let origin = Date()
 }
 
-/// Interpolates `progress` per frame.
 private struct BudgetBurnScene: View, Animatable {
     var progress: Double
     let state: BudgetState
@@ -135,7 +113,7 @@ private struct BudgetBurnScene: View, Animatable {
                 props(t: t)
                 Canvas { ctx, _ in
                     kit.flames.update(t: t, progress: p)
-                    kit.flames.draw(into: &ctx, t: t, behindChair: true)
+                    kit.flames.draw(into: &ctx, t: t, isBehind: true)
                 }
                 pig(t: t, p: p)
                 SceneTable()
@@ -143,7 +121,7 @@ private struct BudgetBurnScene: View, Animatable {
                 steam(t: t, p: p)
                 Canvas { ctx, _ in
                     kit.flames.update(t: t, progress: p)
-                    kit.flames.draw(into: &ctx, t: t, behindChair: false)
+                    kit.flames.draw(into: &ctx, t: t, isBehind: false)
                     kit.smoke.draw(into: &ctx, t: t, progress: p, flames: kit.flames, cap: lowPower ? 30 : SmokeEmitter.capacity)
                     kit.embers.draw(into: &ctx, t: t, progress: p, flames: kit.flames, cap: lowPower ? 20 : EmberEmitter.capacity)
                 }

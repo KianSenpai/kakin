@@ -1,30 +1,27 @@
-//
 //  BudgetBurnCard.swift
 //  expense
-//
 
 import SwiftData
 import SwiftUI
 
-/// Live budget scene with budget stats.
 struct BudgetBurnCard: View {
     @Query private var entries: [LedgerEntry]
     @Query private var budgets: [Budget]
     @State private var held: BudgetState?
 
     var body: some View {
-        if let budget = budgets.first(where: { $0.category == nil }), budget.limitMinor > 0 {
+        if let limit = Budget.overallLimit(in: budgets) {
             let cycle = PeriodSummary(entries: entries, period: .month, interval: Period.month.interval(containing: .now))
             let (day, days) = BudgetStatus.cycleInputs(start: cycle.interval.start, end: cycle.interval.end)
-            let result = BudgetStatus.evaluate(monthlyBudget: budget.limitMinor, spent: cycle.spentMinor, day: day, daysInMonth: days, previous: held)
-            let perDay = BudgetStatus.remainingPerDay(monthlyBudget: budget.limitMinor, spent: cycle.spentMinor, day: day, daysInMonth: days)
-            let left = budget.limitMinor - cycle.spentMinor
+            let result = BudgetStatus.evaluate(monthlyBudget: limit, spent: cycle.spentMinor, day: day, daysInMonth: days, previous: held)
+            let perDay = BudgetStatus.remainingPerDay(monthlyBudget: limit, spent: cycle.spentMinor, day: day, daysInMonth: days)
+            let left = limit - cycle.spentMinor
 
             BudgetBurnCardBody(
                 state: result.state, intensity: result.intensity,
                 leftMinor: left, perDayMinor: perDay,
                 daysLeft: max(1, days - day + 1),
-                spentFraction: min(max(Double(cycle.spentMinor) / Double(budget.limitMinor), 0), 1),
+                spentFraction: min(max(Double(cycle.spentMinor) / Double(limit), 0), 1),
                 currency: cycle.currency
             )
             .padding(.horizontal)
@@ -50,7 +47,7 @@ struct BudgetBurnCardBody: View {
         VStack(spacing: 0) {
             BudgetBurnView(
                 state: state, intensity: intensity,
-                remainingPerDay: perDay, showsPill: false, cornerRadius: 0
+                remainingPerDay: perDay, cornerRadius: 0
             )
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {

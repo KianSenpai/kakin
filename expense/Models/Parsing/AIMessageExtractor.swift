@@ -1,7 +1,5 @@
-//
 //  AIMessageExtractor.swift
 //  expense
-//
 
 import Foundation
 import FoundationModels
@@ -72,7 +70,6 @@ nonisolated enum MessageExtractor {
             Never invent values. Leave a field empty when the message doesn't state it.
             """
 
-        // Retry once on failure.
         var content: ExtractedTransactions?
         for _ in 0..<2 {
             let session = LanguageModelSession(instructions: instructions)
@@ -111,13 +108,11 @@ nonisolated enum MessageExtractor {
                 date: MessageParser.parseDate(item.dateText) ?? Date(),
                 balanceMinor: verifiedNumber(item.balance, in: chunk).flatMap(Money.minor),
                 balanceCurrency: balanceCurrency.count == 3 ? balanceCurrency : nil,
-                // Keep fingerprints distinct per chunk.
                 raw: items.count > 1 ? "\(raw) #\(index + 1)" : raw
             )
         }
     }
 
-    /// Never invents numbers; matches message text.
     static func verifiedNumber(_ value: String, in text: String) -> String? {
         let wanted = value.replacingOccurrences(of: ",", with: "").trimmingCharacters(in: .whitespaces)
         guard !wanted.isEmpty else { return nil }
@@ -127,7 +122,6 @@ nonisolated enum MessageExtractor {
         if tokens.contains(wanted) { return wanted }
 
         func digits(_ s: String) -> String { s.filter(\.isNumber) }
-        // Ignore trailing zeros.
         func trimmed(_ s: String) -> String { String(digits(s).reversed().drop { $0 == "0" }.reversed()) }
         let target = trimmed(wanted)
         guard !target.isEmpty else { return nil }

@@ -1,11 +1,8 @@
-//
 //  EmberEmitter.swift
 //  expense
-//
 
 import SwiftUI
 
-/// Stateless embers, additive blended.
 final class EmberEmitter {
     static let capacity = 40
     private var image: GraphicsContext.ResolvedImage?

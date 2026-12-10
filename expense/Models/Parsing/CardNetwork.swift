@@ -1,7 +1,5 @@
-//
 //  CardNetwork.swift
 //  expense
-//
 
 import Foundation
 

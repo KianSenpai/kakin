@@ -1,7 +1,5 @@
-//
 //  PlaceNotifier.swift
 //  expense
-//
 
 import Foundation
 import Observation

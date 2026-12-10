@@ -1,7 +1,5 @@
-//
 //  SetupView.swift
 //  expense
-//
 
 import SwiftUI
 
