@@ -110,12 +110,13 @@ struct Header: View {
 }
 
 struct CategoryBars: View {
-    let snapshot: WidgetSnapshot
+    let categories: [WidgetSnapshot.Category]
     var count: Int
+    var spacing: CGFloat = 7
     var body: some View {
-        let items = Array(snapshot.categories.prefix(count))
+        let items = Array(categories.prefix(count))
         let top = max(items.map(\.minor).max() ?? 1, 1)
-        VStack(spacing: 7) {
+        VStack(spacing: spacing) {
             ForEach(items) { item in
                 HStack(spacing: 8) {
                     Image(systemName: item.symbol)
@@ -224,7 +225,7 @@ struct SpendWidgetView: View {
                 DayBars(days: Array(s.days.suffix(10))).frame(height: 30).clipped()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            CategoryBars(snapshot: s, count: 3)
+            CategoryBars(categories: s.categories, count: 3)
                 .frame(maxWidth: .infinity)
         }
     }
@@ -240,7 +241,7 @@ struct SpendWidgetView: View {
                 }
             }
             DayBars(days: s.days)
-            CategoryBars(snapshot: s, count: 3)
+            CategoryBars(categories: s.categories, count: 3)
             Divider()
             VStack(spacing: 8) {
                 ForEach(s.recent.prefix(3)) { RecentRow(item: $0) }
@@ -265,5 +266,6 @@ struct SpendWidget: Widget {
 struct ExpenseWidgetBundle: WidgetBundle {
     var body: some Widget {
         SpendWidget()
+        BudgetWidget()
     }
 }

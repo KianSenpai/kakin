@@ -13,7 +13,6 @@ import ThinkingOrbsKit
 struct SummaryView: View {
     @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
     @Query(sort: \BankAccount.number) private var accounts: [BankAccount]
-    @Query private var budgets: [Budget]
     @AppStorage(Period.monthStartKey) private var monthStartDay = 1
 
     @State private var period: Period = .month
@@ -55,9 +54,7 @@ struct SummaryView: View {
                             periodNavigator(interval)
                             TrendChart(summary: summary, previous: previous, flow: flow)
                             AIInsightCard(entries: entries)
-                            if let budget = budgets.first(where: { $0.category == nil }), budget.limitMinor > 0 {
-                                BudgetLeftCard(budget: budget, entries: entries)
-                            }
+                            BudgetBurnCard()
                         }
                         .frame(maxWidth: .infinity)
 
@@ -481,58 +478,6 @@ private struct AIInsightCard: View {
         } catch {
             if cached.isEmpty { cachedStamp = "" }
         }
-    }
-}
-
-// MARK: - Budget
-
-private struct BudgetLeftCard: View {
-    let budget: Budget
-    let entries: [LedgerEntry]
-
-    var body: some View {
-        let cycle = PeriodSummary(entries: entries, period: .month, interval: Period.month.interval(containing: .now))
-        let left = budget.limitMinor - cycle.spentMinor
-        let today = Calendar.current.startOfDay(for: .now)
-        let days = max(1, Calendar.current.dateComponents([.day], from: today, to: cycle.interval.end).day ?? 1)
-        let perDay = max(left, 0) / days
-        let ratio = min(Double(cycle.spentMinor) / Double(budget.limitMinor), 1)
-
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(left < 0 ? "Over budget" : "Left in budget")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.muted)
-                Spacer()
-                Text("\(days) \(days == 1 ? "day" : "days") left")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
-            }
-            Text(Money.format(abs(left), currency: cycle.currency))
-                .font(.system(size: 34, weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(left < 0 ? Theme.pink : Theme.ink)
-                .contentTransition(.numericText())
-            ProgressView(value: ratio)
-                .tint(left < 0 ? Theme.pink : Theme.brand)
-            HStack {
-                Text(left < 0 ? "Nothing left to spend per day" : "Safe to spend per day")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.muted)
-                Spacer()
-                if left >= 0 {
-                    Text(Money.format(perDay, currency: cycle.currency))
-                        .font(.headline)
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.ink)
-                }
-            }
-        }
-        .padding(18)
-        .background(Theme.surface, in: .rect(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Theme.tile, lineWidth: 1))
-        .padding(.horizontal)
-        .accessibilityElement(children: .combine)
     }
 }
 

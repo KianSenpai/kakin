@@ -33,6 +33,8 @@ nonisolated struct WidgetSnapshot: Codable, Sendable {
     var updated: Date
     var currency: String
     var monthStart: Date
+    /// Cycle end; nil in older snapshots.
+    var monthEnd: Date?
     var spentMinor: Int
     var previousMinor: Int
     var receivedMinor: Int
@@ -40,6 +42,8 @@ nonisolated struct WidgetSnapshot: Codable, Sendable {
     var days: [Day]
     var categories: [Category]
     var recent: [Transaction]
+    /// Overall monthly budget, nil when none is set.
+    var budgetMinor: Int?
 
     static let groupID = "group.kian.expense"
 

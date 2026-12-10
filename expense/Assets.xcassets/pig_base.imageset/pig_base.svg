@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180">
+  <path id="tail" d="M28 98 C12 92 14 76 26 78 C32 80 30 88 24 86" fill="none" stroke="#1E1E1E" stroke-width="4" stroke-linecap="round"/>
+  <rect id="leg_back" x="52" y="140" width="20" height="28" rx="7" fill="#F28FA8" stroke="#1E1E1E" stroke-width="4"/>
+  <rect id="leg_front" x="112" y="140" width="20" height="28" rx="7" fill="#F28FA8" stroke="#1E1E1E" stroke-width="4"/>
+  <ellipse id="body" cx="95" cy="106" rx="70" ry="52" fill="#F6A8BA" stroke="#1E1E1E" stroke-width="4"/>
+  <path id="ear" d="M116 62 L134 34 L150 68 Z" fill="#F28FA8" stroke="#1E1E1E" stroke-width="4" stroke-linejoin="round"/>
+  <rect id="coin_slot" x="76" y="56" width="36" height="7" rx="3.5" fill="#1E1E1E"/>
+  <ellipse id="snout" cx="160" cy="106" rx="16" ry="14" fill="#F28FA8" stroke="#1E1E1E" stroke-width="4"/>
+  <circle cx="155" cy="106" r="2.5" fill="#1E1E1E"/><circle cx="166" cy="106" r="2.5" fill="#1E1E1E"/>
+</svg>

@@ -11,11 +11,12 @@ import WidgetKit
 enum WidgetSync {
     static func refresh(_ context: ModelContext) {
         let entries = (try? context.fetch(FetchDescriptor<LedgerEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)]))) ?? []
-        snapshot(from: entries).save()
+        let budgets = (try? context.fetch(FetchDescriptor<Budget>())) ?? []
+        snapshot(from: entries, budgetMinor: budgets.first { $0.category == nil && $0.limitMinor > 0 }?.limitMinor).save()
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    static func snapshot(from entries: [LedgerEntry], now: Date = .now) -> WidgetSnapshot {
+    static func snapshot(from entries: [LedgerEntry], budgetMinor: Int? = nil, now: Date = .now) -> WidgetSnapshot {
         let calendar = Calendar.current
         let month = Period.month.interval(containing: now)
         let previous = Period.month.interval(containing: Period.month.shift(now, by: -1))
@@ -56,13 +57,15 @@ enum WidgetSync {
             updated: now,
             currency: summary.currency,
             monthStart: month.start,
+            monthEnd: month.end,
             spentMinor: summary.spentMinor,
             previousMinor: before.spentMinor,
             receivedMinor: summary.receivedMinor,
             todayMinor: days.last?.minor ?? 0,
             days: days,
             categories: Array(categories),
-            recent: Array(recent)
+            recent: Array(recent),
+            budgetMinor: budgetMinor
         )
     }
 }
