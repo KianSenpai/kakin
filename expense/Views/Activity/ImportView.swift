@@ -27,7 +27,15 @@ struct ImportView: View {
     var body: some View {
         let parsed = self.parsed
         let statements = self.statements
-        NavigationStack {
+        AppSheetScaffold(
+            dirty: !text.isEmpty && outcome == nil,
+            action: SheetAction(title: "Import", isDisabled: parsed.isEmpty && statements.isEmpty) {
+                let result = LedgerImporter(context: context).importMessages(parsed, statements: statements, sender: nil)
+                PaymentNotifier.cancel(result.paidReminderIDs)
+                Task { await PaymentNotifier.schedule(result.reminders) }
+                outcome = result
+            }
+        ) {
             Form {
                 Section {
                     TextEditor(text: $text)
@@ -132,27 +140,13 @@ struct ImportView: View {
                 isReading = false
             }
             .navigationTitle("Add Messages")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Import") {
-                        let result = LedgerImporter(context: context).importMessages(parsed, statements: statements, sender: nil)
-                        PaymentNotifier.cancel(result.paidReminderIDs)
-                        Task { await PaymentNotifier.schedule(result.reminders) }
-                        outcome = result
-                    }
-                    .disabled(parsed.isEmpty && statements.isEmpty)
-                }
-            }
             .alert("Import complete", isPresented: Binding(get: { outcome != nil }, set: { if !$0 { outcome = nil } })) {
                 Button("Done") { dismiss() }
             } message: {
                 Text(outcome?.summary ?? "")
             }
         }
+        .appSheetPresentation()
     }
 }
 

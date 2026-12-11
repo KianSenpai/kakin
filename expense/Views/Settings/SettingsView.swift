@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var newSender = ""
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
     @State private var showImport = false
+    @State private var showGuide = false
+    @State private var editingAccount: BankAccount?
     @State private var confirmWipe = false
     @AppStorage(LedgerStore.demoKey) private var demo = false
     @AppStorage(Period.monthStartKey) private var monthStartDay = 1
@@ -46,8 +48,8 @@ struct SettingsView: View {
                 AIModelSection()
 
                 Section {
-                    NavigationLink {
-                        AutomationGuideView()
+                    Button {
+                        showGuide = true
                     } label: {
                         Label("Record messages automatically", systemImage: "bolt.badge.automatic")
                     }
@@ -87,11 +89,8 @@ struct SettingsView: View {
                 if !accounts.isEmpty {
                     Section {
                         ForEach(accounts) { account in
-                            NavigationLink {
-                                Form { AccountSection(account: account) }
-                                    .themedList()
-                                    .navigationTitle(account.displayName)
-                                    .navigationBarTitleDisplayMode(.inline)
+                            Button {
+                                editingAccount = account
                             } label: {
                                 Label {
                                     LabeledContent(account.displayName, value: "\(account.entries.count)")
@@ -99,7 +98,9 @@ struct SettingsView: View {
                                 } icon: {
                                     Image(systemName: account.symbol)
                                 }
+                                .contentShape(.rect)
                             }
+                            .buttonStyle(.plain)
                         }
                     } header: {
                         Text("Cards & accounts")
@@ -138,7 +139,15 @@ struct SettingsView: View {
             }
             .themedList()
             .navigationTitle("Settings")
-            .sheet(isPresented: $showImport) { ImportView() }
+            .appSheet(isPresented: $showImport) { ImportView() }
+            .appSheet(isPresented: $showGuide) { AppSheetScaffold { AutomationGuideView() } }
+            .appSheet(item: $editingAccount) { account in
+                AppSheetScaffold {
+                    Form { AccountSection(account: account) }
+                        .themedList()
+                        .navigationTitle(account.displayName)
+                }
+            }
             .confirmationDialog("Delete all \(entries.count) transactions?", isPresented: $confirmWipe, titleVisibility: .visible) {
                 Button("Delete all", role: .destructive) {
                     try? context.delete(model: LedgerEntry.self)
@@ -192,7 +201,7 @@ struct AutomationGuideView: View {
                             .monospacedDigit()
                             .foregroundStyle(.white)
                             .frame(width: 24, height: 24)
-                            .background(Theme.brandDeep, in: .rect(cornerRadius: 5, style: .continuous))
+                            .background(Theme.brandDeep, in: .rect(cornerRadius: Radius.xxs, style: .continuous))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(step.0).font(.body.weight(.semibold))
                             Text(step.1).font(.subheadline).foregroundStyle(.secondary)

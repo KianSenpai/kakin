@@ -3,6 +3,7 @@
 
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 enum ReportPDF {
     static var pageSize: CGSize {
@@ -150,15 +151,16 @@ private struct PDFPageFooter: View {
     }
 }
 
-struct ShareFileSheet: UIViewControllerRepresentable {
-    let url: URL
-    let onFinish: () -> Void
+struct ReportDocument: Transferable {
+    let result: SpendingReportResult
+    let layoutDirection: LayoutDirection
 
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        controller.completionWithItemsHandler = { _, _, _, _ in onFinish() }
-        return controller
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .pdf) { document in
+            let url = try await MainActor.run {
+                try ReportPDF.render(document.result, layoutDirection: document.layoutDirection)
+            }
+            return SentTransferredFile(url)
+        }
     }
-
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

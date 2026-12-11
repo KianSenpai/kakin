@@ -21,13 +21,14 @@ struct StatementReminders: View {
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
-            .animation(.snappy(duration: 0.3), value: due.count)
+            .motion(Motion.snappy, value: due.count)
         }
     }
 }
 
 private struct ReminderBanner: View {
     let statement: CardStatement
+    @Environment(\.motion) private var motion
 
     var body: some View {
         let days = statement.daysUntilDue
@@ -35,6 +36,7 @@ private struct ReminderBanner: View {
             Image(systemName: days < 0 ? "exclamationmark.circle.fill" : "calendar.badge.clock")
                 .font(.title3)
                 .foregroundStyle(days < 0 ? Color.red : Theme.brand)
+                .contentTransition(.symbolEffect(.replace))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Pay \(Money.format(statement.minimumMinor, currency: statement.currency)) \(whenText(days))")
                     .font(.subheadline.weight(.semibold))
@@ -45,18 +47,18 @@ private struct ReminderBanner: View {
             }
             Spacer(minLength: 4)
             Button("Dismiss reminder", systemImage: "xmark") {
-                withAnimation { statement.isDismissed = true }
+                motion.perform(Motion.snappy) { statement.isDismissed = true }
             }
             .labelStyle(.iconOnly)
             .font(.footnote.weight(.bold))
             .foregroundStyle(Theme.muted)
             .frame(width: 44, height: 44)
             .contentShape(.rect)
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
         }
         .padding(.leading, 14)
         .padding(.vertical, 4)
-        .background(Theme.tile, in: .rect(cornerRadius: 18, style: .continuous))
+        .background(Theme.tile, in: .rect(cornerRadius: Radius.lg, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 

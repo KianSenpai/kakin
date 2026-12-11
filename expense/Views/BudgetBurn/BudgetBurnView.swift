@@ -215,7 +215,7 @@ private struct BudgetBurnScene: View, Animatable {
         let beating = cycle < 5
         return ZStack(alignment: .topLeading) {
             Image("ecg_monitor").resizable()
-            RoundedRectangle(cornerRadius: 3).fill(Color(red: 0.043, green: 0.165, blue: 0.078))
+            RoundedRectangle(cornerRadius: Radius.xxs, style: .continuous).fill(Color(red: 0.043, green: 0.165, blue: 0.078))
                 .frame(width: 81.2, height: 42)
                 .offset(x: 8.4, y: 8.4)
             EcgShape(flat: !beating)

@@ -48,6 +48,7 @@ struct SpendingReportFlow: View {
         }
         .tint(Theme.brand)
         .fontDesign(.rounded)
+        .appSheetPresentation(detents: [.large])
     }
 }
 
@@ -139,7 +140,7 @@ private struct ReportPeriodPicker: View {
                     }
                     .opacity(reportReady ? 1 : 0)
                     .allowsHitTesting(reportReady)
-                    .animation(.easeOut(duration: 0.25), value: reportReady)
+                    .motion(Motion.fade, value: reportReady)
             }
         }
         .coordinateSpace(name: Self.waveSpace)
@@ -194,32 +195,23 @@ struct SpendingReportScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var builder = SpendingReportBuilder()
-    @State private var exportFile: ExportFile?
-    @State private var exportFailed = false
-
-    private struct ExportFile: Identifiable {
-        let url: URL
-        var id: URL { url }
-    }
 
     var body: some View {
         VStack(spacing: 0) {
             DrawerHeader(title: "Report", backLabel: "Period") { onChangePeriod?() ?? dismiss() } trailing: {
                 if let result = builder.result, !result.isEmpty {
-                    Button("Export PDF", systemImage: "square.and.arrow.up") { export(result) }
+                    ShareLink(
+                        item: ReportDocument(result: result, layoutDirection: layoutDirection),
+                        preview: SharePreview(ReportPDF.fileName(for: result))
+                    ) {
+                        Label("Export PDF", systemImage: "square.and.arrow.up")
+                    }
                 }
             }
             content
         }
         .background(Theme.drawer)
         .task(id: request) { await builder.build(request, context: context) }
-        .sheet(item: $exportFile, onDismiss: removeExport) { file in
-            ShareFileSheet(url: file.url) { exportFile = nil }
-                .presentationDetents([.medium, .large])
-        }
-        .alert("Couldn't create the PDF", isPresented: $exportFailed) {
-            Button("OK", role: .cancel) {}
-        }
     }
 
     private var content: some View {
@@ -249,8 +241,9 @@ struct SpendingReportScreen: View {
     private func report(_ result: SpendingReportResult) -> some View {
         ScrollView {
             VStack(spacing: 16) {
-                ForEach(ReportBlock.blocks(for: result)) { block in
+                ForEach(Array(ReportBlock.blocks(for: result).enumerated()), id: \.element.id) { index, block in
                     ReportBlockView(block: block, result: result)
+                        .staggeredReveal(index)
                 }
             }
             .padding(.horizontal, 20)
@@ -260,19 +253,6 @@ struct SpendingReportScreen: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
-    }
-
-    private func export(_ result: SpendingReportResult) {
-        do {
-            exportFile = ExportFile(url: try ReportPDF.render(result, layoutDirection: layoutDirection))
-        } catch {
-            exportFailed = true
-        }
-    }
-
-    private func removeExport() {
-        let directory = FileManager.default.temporaryDirectory.appending(path: "Reports", directoryHint: .isDirectory)
-        try? FileManager.default.removeItem(at: directory)
     }
 }
 
@@ -324,12 +304,25 @@ private struct ReportWaitingView: View {
     let phase: SpendingReportBuilder.Phase
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: Spacing.lg) {
             ThinkingOrb(state: phase == .writing ? .composing : .working, size: .px64)
                 .frame(width: 64, height: 64)
             Text(phase == .writing ? "Writing insights…" : "Adding up transactions…")
                 .font(.subheadline)
                 .foregroundStyle(Theme.muted)
+                .contentTransition(.opacity)
+                .motion(Motion.fade, value: phase)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text("Placeholder heading text")
+                    .font(.headline)
+                Text("Placeholder line of report body text that wraps")
+                    .font(.subheadline)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .appCard()
+            .redacted(reason: .placeholder)
+            .padding(.horizontal, Spacing.lg)
+            .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.drawer)
@@ -340,4 +333,8 @@ private struct ReportWaitingView: View {
 #Preview {
     SpendingReportFlow()
         .modelContainer(LedgerStore.preview)
+}
+
+#Preview("Waiting") {
+    ReportWaitingView(phase: .writing)
 }

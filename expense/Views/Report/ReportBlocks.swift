@@ -144,7 +144,7 @@ private struct HeadlineCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(colors: [Theme.brandDeep, Theme.brandDeeper], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .rect(cornerRadius: 26, style: .continuous)
+            in: .rect(cornerRadius: Radius.card, style: .continuous)
         )
         .softShadow(radius: printing ? 0 : 18, y: printing ? 0 : 8)
         .accessibilityElement(children: .combine)
@@ -182,7 +182,7 @@ private struct KPIGrid: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.tile, in: .rect(cornerRadius: 22, style: .continuous))
+        .background(Theme.tile, in: .rect(cornerRadius: Radius.lg, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
@@ -221,7 +221,7 @@ private struct KPIGrid: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.tile, in: .rect(cornerRadius: 22, style: .continuous))
+        .background(Theme.tile, in: .rect(cornerRadius: Radius.lg, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Compared with the previous period")
         .accessibilityValue([word, percent, vs.deltaAmount].compactMap { $0 }.joined(separator: ", "))
@@ -234,8 +234,12 @@ private struct TrendCard: View {
     let report: CurrencyReport
     let period: ReportPeriodKind
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 180
+    @Environment(\.reportPrinting) private var printing
+    @Environment(\.motion) private var motion
+    @State private var drawn = false
 
     var body: some View {
+        let progress = printing || drawn ? 1.0 : 0.0
         let points = report.chart.trend
         let unit: Calendar.Component = period == .year ? .month : .day
         let peak = report.payload.series?.peak
@@ -250,10 +254,10 @@ private struct TrendCard: View {
             Chart(points) { point in
                 BarMark(
                     x: .value("Date", point.date, unit: unit),
-                    y: .value("Spent", Money.double(point.amountMinor))
+                    y: .value("Spent", Money.double(point.amountMinor) * progress)
                 )
                 .foregroundStyle(point.date == report.chart.peakDate ? Theme.brand : Theme.brand.opacity(0.35))
-                .clipShape(.rect(cornerRadius: 3))
+                .clipShape(.rect(cornerRadius: Radius.xxs, style: .continuous))
                 .accessibilityLabel(point.label)
                 .accessibilityValue(point.amountText)
             }
@@ -271,7 +275,10 @@ private struct TrendCard: View {
                         .foregroundStyle(Theme.muted)
                 }
             }
+            .chartYScale(domain: 0...max(points.map { Money.double($0.amountMinor) }.max() ?? 1, 1))
             .frame(height: height)
+            .motion(Motion.smooth, value: progress)
+            .onAppear { motion.perform(Motion.smooth) { drawn = true } }
             .accessibilityLabel("Spending trend in \(report.currency)")
             .accessibilityValue(peak.map { "Peak \($0.label), \($0.amount)" } ?? "")
         }

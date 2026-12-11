@@ -23,6 +23,9 @@ struct ActivityView: View {
     @State private var account: BankAccount?
     @State private var category: SpendCategory?
     @State private var showImport = false
+    @State private var selected: LedgerEntry?
+    @Namespace private var hero
+    @Environment(\.motion) private var motion
 
     private var filtered: [LedgerEntry] {
         entries.filter { entry in
@@ -58,7 +61,7 @@ struct ActivityView: View {
 
     private func chip(_ title: String, tint: Color, selected: Bool, action: @escaping () -> Void) -> some View {
         Button {
-            withAnimation(.snappy(duration: 0.25)) { action() }
+            motion.perform(Motion.snappy) { action() }
         } label: {
             HStack(spacing: 6) {
                 Circle().fill(selected ? Color.white : tint).frame(width: 8, height: 8)
@@ -68,9 +71,11 @@ struct ActivityView: View {
             .foregroundStyle(selected ? Color.white : Theme.ink)
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
+            .frame(minHeight: TouchTarget.minimum)
             .background(selected ? tint : Theme.tile, in: .capsule)
+            .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -84,7 +89,12 @@ struct ActivityView: View {
                 ForEach(sections) { section in
                     Section {
                         ForEach(section.entries) { entry in
-                            NavigationLink(value: entry) { EntryRow(entry: entry) }
+                            Button { selected = entry } label: {
+                                EntryRow(entry: entry)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .heroSource(id: entry.persistentModelID, in: hero)
                         }
                         .onDelete { offsets in
                             for index in offsets { context.delete(section.entries[index]) }
@@ -114,7 +124,6 @@ struct ActivityView: View {
             }
             .themedList()
             .navigationTitle("Activity")
-            .navigationDestination(for: LedgerEntry.self) { EntryDetailView(entry: $0) }
             .searchable(text: $search, prompt: "Places, categories, accounts")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -134,7 +143,11 @@ struct ActivityView: View {
                     Button("Add messages", systemImage: "plus") { showImport = true }
                 }
             }
-            .sheet(isPresented: $showImport) { ImportView() }
+            .appSheet(isPresented: $showImport) { ImportView() }
+            .appSheet(item: $selected) { entry in
+                AppSheetScaffold { EntryDetailView(entry: entry) }
+                    .heroDestination(id: entry.persistentModelID, in: hero)
+            }
         }
     }
 }
@@ -166,19 +179,27 @@ struct EntriesListView: View {
     let title: String
     let entries: [LedgerEntry]
 
+    @State private var selected: LedgerEntry?
+    @Namespace private var hero
+
     var body: some View {
         List {
             ForEach(entries.sorted { $0.date > $1.date }) { entry in
-                NavigationLink {
-                    EntryDetailView(entry: entry)
-                } label: {
+                Button { selected = entry } label: {
                     EntryRow(entry: entry, showsDate: true)
+                        .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .heroSource(id: entry.persistentModelID, in: hero)
             }
         }
         .themedList()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .appSheet(item: $selected) { entry in
+            AppSheetScaffold { EntryDetailView(entry: entry) }
+                .heroDestination(id: entry.persistentModelID, in: hero)
+        }
     }
 }
 

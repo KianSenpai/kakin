@@ -8,6 +8,8 @@ struct PlacesView: View {
     @Query(sort: \Merchant.displayName) private var merchants: [Merchant]
     @Query(sort: \SpendCategory.sortOrder) private var categories: [SpendCategory]
     @State private var search = ""
+    @State private var selected: Merchant?
+    @Namespace private var hero
 
     private var filtered: [Merchant] {
         guard !search.isEmpty else { return merchants }
@@ -63,6 +65,10 @@ struct PlacesView: View {
                     }
                 }
             }
+            .appSheet(item: $selected) { merchant in
+                AppSheetScaffold { PlaceDetailView(merchant: merchant) }
+                    .heroDestination(id: merchant.persistentModelID, in: hero)
+            }
         }
     }
 
@@ -71,9 +77,7 @@ struct PlacesView: View {
         let total = merchant.entries.reduce(0) { $0 + $1.spendMinor }
         let currency = ExchangeRates.home
         return HStack(spacing: 12) {
-            NavigationLink {
-                PlaceDetailView(merchant: merchant)
-            } label: {
+            Button { selected = merchant } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(merchant.displayName)
                         .font(.body.weight(.medium))
@@ -83,7 +87,11 @@ struct PlacesView: View {
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            .heroSource(id: merchant.persistentModelID, in: hero)
             CategoryMenu(merchant: merchant, categories: categories)
         }
     }

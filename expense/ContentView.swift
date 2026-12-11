@@ -33,20 +33,16 @@ struct ContentView: View {
         }
         .preferredColorScheme((AppearanceMode(rawValue: appearanceRaw) ?? .system).colorScheme)
         .tint(Theme.brand)
+        .motionPolicy()
+        .selectionHaptic(selection)
         .fullScreenCover(isPresented: Binding(get: { !didOnboard }, set: { didOnboard = !$0 })) {
             OnboardingFlow { didOnboard = true }
-                }
-        .sheet(item: $promptedPlace) { place in
-            NavigationStack {
+        }
+        .appSheet(item: $promptedPlace) { place in
+            AppSheetScaffold(action: SheetAction(title: "Done") { promptedPlace = nil }) {
                 PlaceDetailView(merchant: place)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { promptedPlace = nil }
-                        }
-                    }
             }
-            .tint(Theme.brand)
-            }
+        }
         .onChange(of: prompt.merchantKey, initial: true) { openPromptedPlace() }
         .task {
             LedgerStore.seedIfNeeded(context)

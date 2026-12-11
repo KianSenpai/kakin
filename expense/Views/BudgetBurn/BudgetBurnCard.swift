@@ -60,7 +60,7 @@ struct BudgetBurnCardBody: View {
                         .foregroundStyle(Theme.muted)
                 }
                 Text(Money.format(abs(leftMinor), currency: currency))
-                    .font(.system(size: 34, weight: .heavy, design: .rounded))
+                    .font(.largeTitle.weight(.heavy))
                     .monospacedDigit()
                     .foregroundStyle(over ? Theme.pink : Theme.ink)
                     .contentTransition(.numericText())
@@ -83,9 +83,9 @@ struct BudgetBurnCardBody: View {
             .padding(18)
             .accessibilityElement(children: .combine)
         }
-        .background(Theme.surface, in: .rect(cornerRadius: 26, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Theme.tile, lineWidth: 1))
+        .background(Theme.surface, in: .rect(cornerRadius: Radius.card, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Theme.tile, lineWidth: 1))
     }
 }
 

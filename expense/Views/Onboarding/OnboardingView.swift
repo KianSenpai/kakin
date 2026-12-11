@@ -24,7 +24,7 @@ struct OnboardingView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.muted)
                     Text("Every bank message, accounted for.")
-                        .font(.system(size: 46, weight: .light))
+                        .font(.largeTitle.weight(.light))
                         .foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Messages are read on this phone and sorted into where your money went. Nothing is typed, nothing leaves the device.")

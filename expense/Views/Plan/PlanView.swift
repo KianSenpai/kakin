@@ -14,6 +14,7 @@ struct PlanView: View {
     @State private var creatingGoal = false
     @State private var editingBudget: Budget?
     @State private var creatingBudget = false
+    @State private var showInsights = false
 
     var body: some View {
         let _ = monthStartDay
@@ -24,10 +25,10 @@ struct PlanView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 32) {
-                    CashFlowBlocks(month: month)
-                    if !insights.isEmpty { insightsCard(insights) }
-                    goalsSection
-                    budgetsSection(month)
+                    CashFlowBlocks(month: month).staggeredReveal(0)
+                    if !insights.isEmpty { insightsCard(insights).staggeredReveal(1) }
+                    goalsSection.staggeredReveal(2)
+                    budgetsSection(month).staggeredReveal(3)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -38,16 +39,17 @@ struct PlanView: View {
             .scrollIndicators(.hidden)
             .background(Theme.background)
             .navigationTitle("Plan")
-            .sheet(item: $editingGoal) { GoalEditor(goal: $0) }
-            .sheet(isPresented: $creatingGoal) { GoalEditor(goal: nil) }
-            .sheet(item: $editingBudget) { BudgetEditor(budget: $0) }
-            .sheet(isPresented: $creatingBudget) { BudgetEditor(budget: nil) }
+            .appSheet(item: $editingGoal) { GoalEditor(goal: $0) }
+            .appSheet(isPresented: $creatingGoal) { GoalEditor(goal: nil) }
+            .appSheet(item: $editingBudget) { BudgetEditor(budget: $0) }
+            .appSheet(isPresented: $creatingBudget) { BudgetEditor(budget: nil) }
+            .appSheet(isPresented: $showInsights) { AppSheetScaffold { InsightsView(insights: Insights.make(entries: entries, budgets: budgets, goals: goals)) } }
         }
     }
 
     private func insightsCard(_ insights: [Insight]) -> some View {
         SummaryCard("Insights") {
-            NavigationLink("See all") { InsightsView(insights: insights) }
+            Button("See all") { showInsights = true }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.brand)
         } content: {
@@ -69,7 +71,7 @@ struct PlanView: View {
             } else {
                 ForEach(goals) { goal in
                     Button { editingGoal = goal } label: { GoalCard(goal: goal) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
                 }
             }
         }
@@ -96,7 +98,7 @@ struct PlanView: View {
                                 }
                                 .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -113,7 +115,9 @@ struct PlanView: View {
                 .foregroundStyle(Theme.background)
                 .frame(width: 44, height: 44)
                 .background(Theme.ink, in: .circle)
+                .contentShape(.circle)
         }
+        .buttonStyle(.pressable)
         .accessibilityLabel(label)
     }
 
@@ -129,7 +133,9 @@ struct PlanView: View {
                     .padding(.horizontal, 20)
                     .frame(minHeight: 44)
                     .background(Theme.mint, in: .capsule)
+                    .contentShape(.capsule)
             }
+            .buttonStyle(.pressable)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -187,6 +193,8 @@ private struct CashFlowBlocks: View {
         .padding(18)
         .frame(maxWidth: .infinity, minHeight: 168, alignment: .leading)
         .background(color, in: .rect(cornerRadius: Theme.radius, style: .continuous))
+        .contentTransition(.numericText())
+        .motion(Motion.smooth, value: amount)
         .accessibilityElement(children: .combine)
     }
 }
@@ -219,6 +227,8 @@ private struct GoalCard: View {
                     .font(.title3.weight(.medium))
                     .monospacedDigit()
                     .foregroundStyle(Theme.ink)
+                    .contentTransition(.numericText())
+                    .motion(Motion.smooth, value: goal.progress)
             }
 
             VStack(alignment: .leading, spacing: 10) {
@@ -229,6 +239,8 @@ private struct GoalCard: View {
                         .foregroundStyle(Theme.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                        .contentTransition(.numericText())
+                        .motion(Motion.smooth, value: goal.savedMinor)
                     Text("of \(Money.plain(goal.targetMinor))")
                         .font(.footnote)
                         .monospacedDigit()
@@ -239,6 +251,7 @@ private struct GoalCard: View {
                         Capsule().fill(Theme.ink.opacity(0.1))
                         Capsule().fill(color)
                             .frame(width: max(proxy.size.width * goal.progress, goal.progress > 0 ? 10 : 0))
+                            .motion(Motion.smooth, value: goal.progress)
                     }
                 }
                 .frame(height: 10)
@@ -277,7 +290,7 @@ private struct GoalCard: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(fill, in: .rect(cornerRadius: 16, style: .continuous))
+        .background(fill, in: .rect(cornerRadius: Radius.md, style: .continuous))
     }
 }
 
@@ -308,12 +321,15 @@ private struct BudgetRow: View {
                         .font(.footnote.weight(over ? .semibold : .regular))
                         .monospacedDigit()
                         .foregroundStyle(over ? Theme.accentText : Theme.muted)
+                        .contentTransition(.numericText())
+                        .motion(Motion.smooth, value: spent)
                 }
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Theme.ink.opacity(0.1))
                         Capsule().fill(over ? Theme.accentText : (ratio >= 0.8 ? Theme.accent : color))
                             .frame(width: max(proxy.size.width * min(ratio, 1), spent > 0 ? 8 : 0))
+                            .motion(Motion.smooth, value: ratio)
                     }
                 }
                 .frame(height: 8)

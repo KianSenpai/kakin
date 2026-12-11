@@ -75,7 +75,7 @@ struct ShortcutSetupView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(.white)
                                 .frame(width: 28, height: 28)
-                                .background(Theme.brandDeep, in: .rect(cornerRadius: 6, style: .continuous))
+                                .background(Theme.brandDeep, in: .rect(cornerRadius: Radius.xs, style: .continuous))
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(step.0)
                                     .font(.body.weight(.semibold))
@@ -100,7 +100,7 @@ struct ShortcutSetupView: View {
                             .font(.headline)
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(Theme.brandDeep, in: .rect(cornerRadius: 12, style: .continuous))
+                            .background(Theme.brandDeep, in: .rect(cornerRadius: Radius.sm, style: .continuous))
                     }
                     .buttonStyle(.plain)
 
@@ -116,7 +116,7 @@ struct ShortcutSetupView: View {
                             .font(.headline)
                             .foregroundStyle(Theme.brand)
                             .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(Theme.tile, in: .rect(cornerRadius: 12, style: .continuous))
+                            .background(Theme.tile, in: .rect(cornerRadius: Radius.sm, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -141,6 +141,8 @@ struct ShortcutSetupView: View {
                 if connected {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Theme.positive)
+                        .symbolEffect(.bounce, value: connected)
+                        .successHaptic(connected)
                     Text("Shortcut connected")
                         .foregroundStyle(Theme.ink)
                 } else {
@@ -157,7 +159,7 @@ struct ShortcutSetupView: View {
                     .font(.headline)
                     .foregroundStyle(connected ? .white : Theme.muted)
                     .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(connected ? Theme.brandDeep : Theme.fill, in: .rect(cornerRadius: 12, style: .continuous))
+                    .background(connected ? Theme.brandDeep : Theme.fill, in: .rect(cornerRadius: Radius.sm, style: .continuous))
             }
             .buttonStyle(.plain)
             .disabled(!connected)
@@ -253,7 +255,7 @@ struct NotificationSetupView: View {
                     .font(.headline)
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(Theme.brandDeep, in: .rect(cornerRadius: 12, style: .continuous))
+                    .background(Theme.brandDeep, in: .rect(cornerRadius: Radius.sm, style: .continuous))
             }
             .buttonStyle(.plain)
 

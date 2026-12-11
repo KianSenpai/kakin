@@ -13,19 +13,19 @@ enum Theme {
     static let blue = Color(rgb: 0x3D7BFF)
     static let mint = Color(rgb: 0x3DEB9B)
     static let pale = Color(rgb: 0xD3DAE5)
-    static let radius: CGFloat = 28
+    static let radius = Radius.card
     static let accentText = Color.dynamic(light: 0xD91E36, dark: 0xFF5D73)
 
-    static let background = Color.dynamic(light: 0xF1F2F8, dark: 0x000000)
-    static let drawer = Color.dynamic(light: 0xF6F5F2, dark: 0x141416)
-    static let tile = Color.dynamic(light: 0xFFFFFF, dark: 0x1C1D21)
-    static let fill = Color.dynamic(light: 0xE9EBF4, dark: 0x2A2B31)
+    static let background = AppColor.canvas
+    static let drawer = AppColor.sheet
+    static let tile = AppColor.surface
+    static let fill = AppColor.fill
     static let pink = Color(rgb: 0xFF3D8B)
     static let orange = Color(rgb: 0xFF7A1A)
-    static let ink = Color.dynamic(light: 0x000000, dark: 0xFFFFFF)
-    static let muted = Color.dynamic(light: 0x5C5C61, dark: 0x9A9AA0)
-    static let positive = Color.dynamic(light: 0x008A52, dark: 0x2EE59D)
-    static let hairline = Color.dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.14, darkAlpha: 0.2)
+    static let ink = AppColor.ink
+    static let muted = AppColor.inkMuted
+    static let positive = AppColor.positive
+    static let hairline = AppColor.hairline
 
     static let art: [UInt32] = [0x3D7BFF, 0xFF3D8B, 0xFFD60A, 0x3DEB9B, 0xFF7A1A, 0x8A5CFF]
 
@@ -109,8 +109,14 @@ extension View {
 
 struct MoneyHero: View {
     let text: String
-    var size: CGFloat = 56
-    var weight: Font.Weight = .light
+    @ScaledMetric private var size: CGFloat
+    let weight: Font.Weight
+
+    init(text: String, size: CGFloat = 56, weight: Font.Weight = .light) {
+        self.text = text
+        self.weight = weight
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .largeTitle)
+    }
 
     var body: some View {
         let split = Self.split(text)
@@ -137,25 +143,36 @@ struct PillPicker<Value: Hashable>: View {
     let options: [(title: String, value: Value)]
     @Binding var selection: Value
 
+    @Namespace private var indicator
+    @Environment(\.motion) private var motion
+
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.xs) {
             ForEach(options.indices, id: \.self) { index in
                 let option = options[index]
                 let selected = option.value == selection
                 Button {
-                    withAnimation(.snappy(duration: 0.25)) { selection = option.value }
+                    motion.perform(Motion.snappy) { selection = option.value }
                 } label: {
                     Text(option.title)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(selected ? Color.black : Theme.ink)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selected ? Theme.mint : Theme.tile, in: .capsule)
+                        .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum)
+                        .background {
+                            if selected {
+                                Capsule().fill(Theme.mint)
+                                    .matchedGeometryEffect(id: "pill", in: indicator)
+                            } else {
+                                Capsule().fill(Theme.tile)
+                            }
+                        }
                         .contentShape(.capsule)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .selectionHaptic(selection)
     }
 }
 

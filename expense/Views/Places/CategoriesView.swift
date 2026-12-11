@@ -41,8 +41,8 @@ struct CategoriesView: View {
             }
             ToolbarItem(placement: .secondaryAction) { EditButton() }
         }
-        .sheet(item: $editing) { CategoryEditor(category: $0) }
-        .sheet(isPresented: $creating) { CategoryEditor(category: nil) }
+        .appSheet(item: $editing) { CategoryEditor(category: $0) }
+        .appSheet(isPresented: $creating) { CategoryEditor(category: nil) }
     }
 
     private func move(from source: IndexSet, to destination: Int) {
@@ -77,7 +77,7 @@ struct CategoryEditor: View {
     ]
 
     var body: some View {
-        NavigationStack {
+        AppSheetScaffold(dirty: isDirty, action: SheetAction(title: "Save", isDisabled: name.trimmingCharacters(in: .whitespaces).isEmpty, perform: save)) {
             Form {
                 Section {
                     HStack(spacing: 14) {
@@ -138,16 +138,6 @@ struct CategoryEditor: View {
             }
             .themedList()
             .navigationTitle(category == nil ? "New Category" : "Edit Category")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
             .onAppear {
                 if let category {
                     name = category.name
@@ -157,6 +147,11 @@ struct CategoryEditor: View {
                 }
             }
         }
+    }
+
+    private var isDirty: Bool {
+        guard let category else { return !name.isEmpty }
+        return name != category.name || symbol != category.symbol || colorHex != category.colorHex || isSensitive != category.isSensitive
     }
 
     private func save() {

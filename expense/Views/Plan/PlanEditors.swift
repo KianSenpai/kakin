@@ -44,7 +44,7 @@ struct GoalEditor: View {
     private static let colors = ["4F80EB", "F2DC5D", "E0599B", "72EB8A", "D3DAE5", "FF7A00"]
 
     var body: some View {
-        NavigationStack {
+        AppSheetScaffold(dirty: isDirty, action: SheetAction(title: "Save", isDisabled: !isValid, perform: save)) {
             Form {
                 Section {
                     HStack(spacing: 14) {
@@ -122,21 +122,20 @@ struct GoalEditor: View {
             }
             .themedList()
             .navigationTitle(goal == nil ? "New Goal" : "Edit Goal")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).disabled(!isValid)
-                }
-            }
             .onAppear(perform: load)
         }
     }
 
     private var isValid: Bool {
         !name.trimmingCharacters(in: .whitespaces).isEmpty && (Money.minor(from: target) ?? 0) > 0
+    }
+
+    private var isDirty: Bool {
+        guard let goal else { return !name.isEmpty || !target.isEmpty || !saved.isEmpty }
+        let sameDeadline = hasDeadline == (goal.deadline != nil)
+            && (goal.deadline.map { Calendar.current.isDate($0, inSameDayAs: deadline) } ?? true)
+        return name != goal.name || symbol != goal.symbol || colorHex != goal.colorHex
+            || target != amountText(goal.targetMinor) || saved != amountText(goal.savedMinor) || !sameDeadline
     }
 
     private func load() {
@@ -187,7 +186,7 @@ struct BudgetEditor: View {
     @State private var limit = ""
 
     var body: some View {
-        NavigationStack {
+        AppSheetScaffold(dirty: isDirty, action: SheetAction(title: "Save", isDisabled: (Money.minor(from: limit) ?? 0) <= 0, perform: save)) {
             Form {
                 Section {
                     Picker("Applies to", selection: $categoryID) {
@@ -212,15 +211,6 @@ struct BudgetEditor: View {
             }
             .themedList()
             .navigationTitle(budget == nil ? "New Budget" : "Edit Budget")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).disabled((Money.minor(from: limit) ?? 0) <= 0)
-                }
-            }
             .onAppear {
                 if let budget {
                     categoryID = budget.category?.persistentModelID
@@ -230,6 +220,11 @@ struct BudgetEditor: View {
                 }
             }
         }
+    }
+
+    private var isDirty: Bool {
+        guard let budget else { return !limit.isEmpty }
+        return categoryID != budget.category?.persistentModelID || limit != amountText(budget.limitMinor)
     }
 
     private var others: [Budget] { budgets.filter { $0.persistentModelID != budget?.persistentModelID } }

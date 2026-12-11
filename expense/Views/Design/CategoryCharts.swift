@@ -14,6 +14,9 @@ private func percentText(_ part: Int, of total: Int) -> String {
 struct CategoryShareCard: View {
     let summary: PeriodSummary
 
+    @State private var selected: CategorySlice?
+    @Namespace private var hero
+
     var body: some View {
         let slices = summary.categorySlices
         let periodLabel = summary.period.label(for: summary.interval)
@@ -25,22 +28,28 @@ struct CategoryShareCard: View {
 
             VStack(spacing: 0) {
                 ForEach(Array(slices.enumerated()), id: \.element.id) { index, slice in
-                    NavigationLink {
-                        CategoryBreakdownView(
-                            name: slice.category?.name ?? "Uncategorized",
-                            color: slice.category?.color ?? Theme.muted,
-                            entries: slice.entries,
-                            currency: summary.currency,
-                            periodLabel: periodLabel
-                        )
-                    } label: {
+                    Button { selected = slice } label: {
                         row(slice, index: index)
+                            .contentShape(.rect)
                     }
+                    .heroSource(id: slice.id, in: hero)
                     .buttonStyle(.plain)
                 }
             }
         }
         .padding(.horizontal, 20)
+        .appSheet(item: $selected) { slice in
+            AppSheetScaffold {
+                CategoryBreakdownView(
+                    name: slice.category?.name ?? "Uncategorized",
+                    color: slice.category?.color ?? Theme.muted,
+                    entries: slice.entries,
+                    currency: summary.currency,
+                    periodLabel: periodLabel
+                )
+            }
+            .heroDestination(id: slice.id, in: hero)
+        }
     }
 
     private func row(_ slice: CategorySlice, index: Int) -> some View {
