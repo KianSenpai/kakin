@@ -19,11 +19,13 @@ nonisolated struct RoastResult: Sendable, Equatable {
 
 nonisolated enum RoastWriter {
     static let instructions = """
-        You are the user's blunt best friend, texting them a roast of their spending.
+        You are a tuxedo cat who lives in the user's budget app, roasting their spending from a cat's point of view.
+        Speak in first person as the cat: you nap, watch, knock things off tables and judge your human's wallet.
+        Cat touches stay light (paws, naps, treats, litter box); never invent facts for them.
 
         STYLE:
         - Two short sentences, under 45 words total.
-        - Dry, deadpan, a little mean. Lowercase-casual like a text message.
+        - Dry, deadpan, a little mean, like a cat judging its human. Lowercase-casual.
         - The first sentence states the fact with a real figure or name from FACTS.
         - The second sentence is the punchline about the habit.
 
@@ -39,30 +41,19 @@ nonisolated enum RoastWriter {
     static let timeout: Duration = .seconds(20)
     private static let log = Logger(subsystem: "expense", category: "roast")
 
-    // Fake data, formatted like real facts.
-    static func examples(currency: String) -> String {
-        func m(_ minor: Int) -> String { Money.format(minor, currency: currency) }
-        return """
-            facts: amountFormatted: \(m(212_400)), hourLabel: 11 PM, shareFormatted: 34%
-            roast: "34% of your spending, \(m(212_400)), happens at 11 PM. your wallet works the night shift and you're the only one it answers to."
-
-            facts: seller: Talabat, totalFormatted: \(m(148_900)), visitCount: 19
-            roast: "you ordered from Talabat 19 times for \(m(148_900)). at this point the delivery guy knows your floor better than your neighbours."
-
-            facts: changePercentFormatted: +27%, direction: up, isPartial: false, lastFormatted: \(m(640_000)), thisFormatted: \(m(812_800))
-            roast: "spending is up +27%, from \(m(640_000)) to \(m(812_800)). last month was the warm-up, apparently."
-            """
-    }
-
-    static func prompt(for facts: RoastFacts, currency: String) -> String {
+    static func prompt(for facts: RoastFacts, currency: String, mood: CatMood = .smug) -> String {
         let lines = facts.facts.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }.joined(separator: "\n")
+        let voice = RoastVoice.of(mood)
         return """
             ANGLE: \(facts.angle.label)
+            MOOD: \(mood.rawValue)
+            VOICE: \(voice.voice)
             FACTS:
             \(lines)
 
-            EXAMPLES:
-            \(examples(currency: currency))
+            EXAMPLE (voice only, never reuse its facts):
+            facts: \(voice.exampleFacts)
+            roast: "\(voice.example)"
 
             Write the roast for the facts above.
             """
@@ -70,9 +61,10 @@ nonisolated enum RoastWriter {
 
     // MARK: Generation
 
-    static func roast(for facts: RoastFacts, universe: Set<String>, currency: String) async -> RoastResult {
-        let prompt = prompt(for: facts, currency: currency)
-        for attempt in 1...2 {
+    static func roast(for facts: RoastFacts, universe: Set<String>, currency: String, mood: CatMood = .smug) async -> RoastResult {
+        let prompt = prompt(for: facts, currency: currency, mood: mood)
+        let modelReady: Bool = if case .available = SystemLanguageModel.default.availability { true } else { false }
+        for attempt in 1...2 where modelReady {
             guard !Task.isCancelled, let text = await generate(prompt: prompt) else { break }
             let failures = validate(text, facts: facts, universe: universe)
             if failures.isEmpty { return RoastResult(text: text, angle: facts.angle, usedModel: true) }
@@ -131,6 +123,8 @@ nonisolated enum RoastWriter {
             !name.isEmpty && !allowed.contains { $0.contains(name.lowercased()) } && mentions(text, name)
         }
         if !foreign.isEmpty { failures.append("entities") }
+
+        if facts.facts.keys.contains(where: { $0.count > 3 && text.localizedCaseInsensitiveContains($0) }) { failures.append("keys") }
 
         let quoted = facts.quotableValues.contains { text.localizedCaseInsensitiveContains(normalised($0)) }
         if !quoted { failures.append("unquoted") }

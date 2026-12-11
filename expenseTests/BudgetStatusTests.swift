@@ -11,38 +11,38 @@ struct BudgetStatusTests {
     }
 
     @Test func thresholds() {
-        #expect(eval(spent: 999).state == .calm)
-        #expect(eval(spent: 1000).state == .alert)
-        #expect(eval(spent: 1200).state == .alert)
-        #expect(eval(spent: 1201).state == .danger)
-        #expect(eval(spent: 1500).state == .danger)
-        #expect(eval(spent: 1501).state == .lifeSupport)
+        #expect(eval(spent: 899).state == .calm)
+        #expect(eval(spent: 900).state == .alert)
+        #expect(eval(spent: 1100).state == .alert)
+        #expect(eval(spent: 1101).state == .danger)
+        #expect(eval(spent: 1400).state == .danger)
+        #expect(eval(spent: 1401).state == .lifeSupport)
     }
 
     @Test func intensityIsContinuousWithinState() {
         #expect(eval(spent: 0).intensity == 0)
-        #expect(abs(eval(spent: 500).intensity - 0.5) < 1e-9)
-        #expect(abs(eval(spent: 1100).intensity - 0.5) < 1e-9)
-        #expect(abs(eval(spent: 1350).intensity - 0.5) < 1e-9)
-        #expect(abs(eval(spent: 1850).intensity - 0.5) < 1e-9)
-        #expect(eval(spent: 1200).intensity == 1)
-        #expect(eval(spent: 2200).intensity == 1)
+        #expect(abs(eval(spent: 450).intensity - 0.5) < 1e-9)
+        #expect(abs(eval(spent: 1000).intensity - 0.5) < 1e-9)
+        #expect(abs(eval(spent: 1250).intensity - 0.5) < 1e-9)
+        #expect(abs(eval(spent: 1700).intensity - 0.5) < 1e-9)
+        #expect(eval(spent: 1100).intensity == 1)
+        #expect(eval(spent: 2000).intensity == 1)
         #expect(eval(spent: 9000).intensity == 1)
     }
 
     @Test func hysteresisHoldsStateUntilClearOfThreshold() {
-        #expect(eval(spent: 1190, previous: .danger).state == .danger)
-        #expect(eval(spent: 1171, previous: .danger).state == .danger)
-        #expect(eval(spent: 1169, previous: .danger).state == .alert)
-        #expect(eval(spent: 1480, previous: .lifeSupport).state == .lifeSupport)
-        #expect(eval(spent: 1460, previous: .lifeSupport).state == .danger)
-        #expect(eval(spent: 980, previous: .alert).state == .alert)
-        #expect(eval(spent: 969, previous: .alert).state == .calm)
+        #expect(eval(spent: 1090, previous: .danger).state == .danger)
+        #expect(eval(spent: 1071, previous: .danger).state == .danger)
+        #expect(eval(spent: 1069, previous: .danger).state == .alert)
+        #expect(eval(spent: 1380, previous: .lifeSupport).state == .lifeSupport)
+        #expect(eval(spent: 1360, previous: .lifeSupport).state == .danger)
+        #expect(eval(spent: 880, previous: .alert).state == .alert)
+        #expect(eval(spent: 869, previous: .alert).state == .calm)
     }
 
     @Test func hysteresisNeverBlocksUpgrade() {
         #expect(eval(spent: 1600, previous: .calm).state == .lifeSupport)
-        #expect(eval(spent: 1201, previous: .alert).state == .danger)
+        #expect(eval(spent: 1101, previous: .alert).state == .danger)
     }
 
     @Test func hysteresisCanDropSeveralStates() {
@@ -50,14 +50,14 @@ struct BudgetStatusTests {
     }
 
     @Test func heldStateHasZeroIntensityBelowItsRange() {
-        let held = eval(spent: 1190, previous: .danger)
+        let held = eval(spent: 1090, previous: .danger)
         #expect(held.state == .danger)
         #expect(held.intensity == 0)
     }
 
     @Test func firstDay() {
-        #expect(eval(spent: 100, day: 1).state == .alert)
-        #expect(eval(spent: 160, day: 1).state == .lifeSupport)
+        #expect(eval(spent: 90, day: 1).state == .alert)
+        #expect(eval(spent: 150, day: 1).state == .lifeSupport)
         #expect(eval(spent: 0, day: 1).state == .calm)
     }
 
@@ -72,6 +72,18 @@ struct BudgetStatusTests {
         #expect(result.state == .lifeSupport)
         #expect(result.intensity > 0 && result.intensity <= 1)
         #expect(BudgetStatus.remainingPerDay(monthlyBudget: 3000, spent: 5000, day: 30, daysInMonth: 30) == -2000)
+    }
+
+    @Test func spentAtOrOverBudgetIsLifeSupport() {
+        let result = eval(spent: 3000, day: 30)
+        #expect(result.state == .lifeSupport)
+        #expect(result.intensity == 1)
+    }
+
+    @Test func monthLengths() {
+        #expect(eval(spent: 1000, day: 10, budget: 2800, days: 28).state == .alert)
+        #expect(eval(spent: 1000, day: 10, budget: 3100, days: 31).state == .alert)
+        #expect(abs(eval(spent: 1000, day: 10, budget: 3100, days: 31).intensity - 0.5) < 1e-9)
     }
 
     @Test func zeroBudget() {

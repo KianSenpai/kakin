@@ -11,18 +11,18 @@ nonisolated enum BudgetState: Int, CaseIterable, Comparable, Sendable {
     var lowerBound: Double {
         switch self {
         case .calm: 0
-        case .alert: 1.0
-        case .danger: 1.2
-        case .lifeSupport: 1.5
+        case .alert: 0.9
+        case .danger: 1.1
+        case .lifeSupport: 1.4
         }
     }
 
     var upperBound: Double {
         switch self {
-        case .calm: 1.0
-        case .alert: 1.2
-        case .danger: 1.5
-        case .lifeSupport: 2.2
+        case .calm: 0.9
+        case .alert: 1.1
+        case .danger: 1.4
+        case .lifeSupport: 2.0
         }
     }
 
@@ -63,6 +63,7 @@ nonisolated enum BudgetStatus {
         daysInMonth: Int,
         previous: BudgetState? = nil
     ) -> (state: BudgetState, intensity: Double) {
+        if monthlyBudget > 0, spent >= monthlyBudget { return (.lifeSupport, 1) }
         let ratio = ratio(monthlyBudget: monthlyBudget, spent: spent, day: day, daysInMonth: daysInMonth)
         return evaluate(ratio: ratio, previous: previous)
     }
@@ -80,9 +81,9 @@ nonisolated enum BudgetStatus {
     }
 
     static func rawState(for ratio: Double) -> BudgetState {
-        if ratio < 1.0 { return .calm }
-        if ratio <= 1.2 { return .alert }
-        if ratio <= 1.5 { return .danger }
+        if ratio < 0.9 { return .calm }
+        if ratio <= 1.1 { return .alert }
+        if ratio <= 1.4 { return .danger }
         return .lifeSupport
     }
 

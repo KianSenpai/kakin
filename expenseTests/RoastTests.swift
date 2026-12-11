@@ -162,10 +162,40 @@ struct RoastTests {
 
     @Test func promptLayout() throws {
         let f = try repeatFacts()
-        let prompt = RoastWriter.prompt(for: f, currency: Self.cur)
-        #expect(prompt.hasPrefix("ANGLE: \(f.angle.label)\nFACTS:\nseller: Talabat\ntotalFormatted: "))
+        let prompt = RoastWriter.prompt(for: f, currency: Self.cur, mood: .sassy)
+        #expect(prompt.hasPrefix("ANGLE: \(f.angle.label)\nMOOD: sassy\nVOICE: playful"))
+        #expect(prompt.contains("FACTS:\nseller: Talabat\ntotalFormatted: "))
         #expect(prompt.hasSuffix("Write the roast for the facts above."))
-        #expect(prompt.contains("EXAMPLES:"))
+        #expect(prompt.components(separatedBy: "roast: \"").count == 2)
         #expect(prompt.count < 1_500)
+    }
+
+    @Test func everyMoodHasOneExampleAndVoice() throws {
+        let f = try repeatFacts()
+        for mood in CatMood.allCases {
+            let prompt = RoastWriter.prompt(for: f, currency: Self.cur, mood: mood)
+            #expect(prompt.contains("MOOD: \(mood.rawValue)"))
+            #expect(prompt.contains(RoastVoice.of(mood).example))
+        }
+    }
+
+    @Test func validatorIgnoresCaseOfHoursAndNames() throws {
+        let f = try repeatFacts()
+        #expect(RoastWriter.validate("talabat 6 times for \(f.facts["totalFormatted"]!)... sure.", facts: f, universe: Self.universe).isEmpty)
+        #expect(RoastWriter.validate("TALABAT 6 times, then LULU.", facts: f, universe: Self.universe).contains("entities"))
+    }
+
+    @Test func ellipsisAllowedButBangStillRejected() throws {
+        let f = try repeatFacts()
+        #expect(RoastWriter.validate("Talabat 6 times... wow.", facts: f, universe: Self.universe).isEmpty)
+        #expect(RoastWriter.validate("Talabat 6 times...!", facts: f, universe: Self.universe).contains("symbols"))
+    }
+
+    @Test func moodFallbackLinesHaveNoDigits() {
+        for mood in CatMood.allCases {
+            let line = mood.preset.fallback
+            #expect(!line.contains { $0.isNumber }, "\(mood)")
+            #expect(!line.isEmpty)
+        }
     }
 }

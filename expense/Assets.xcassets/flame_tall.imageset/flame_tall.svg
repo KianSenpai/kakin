@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 240">
-  <path id="outer" fill="#F5A300" stroke="#1E1E1E" stroke-width="4" stroke-linejoin="round" d="M42 6 C46 50 74 90 72 150 C71 200 58 234 40 234 C22 234 9 200 8 156 C7 118 24 104 28 64 C32 80 38 40 42 6 Z"/>
-  <path id="mid" fill="#FF7A00" d="M40 90 C44 124 60 140 58 178 C57 208 50 226 40 226 C30 226 23 208 22 180 C21 154 34 146 36 120 C38 128 39 104 40 90 Z"/>
-  <path id="core" fill="#FFE066" d="M40 160 C43 180 50 188 49 204 C48 218 44 224 40 224 C36 224 32 218 31 204 C30 190 37 182 40 160 Z"/>
-</svg>

@@ -51,8 +51,7 @@ struct SummaryView: View {
                             PeriodTabs(period: $period)
                             periodNavigator(interval)
                             TrendChart(summary: summary, previous: previous, entries: scoped, flow: flow)
-                            AIInsightCard(entries: entries)
-                            BudgetBurnCard()
+                            BudgetVibeCard()
                         }
                         .frame(maxWidth: .infinity)
 
@@ -464,101 +463,6 @@ private struct Tooltip: View {
     }
 }
 
-// MARK: - AI insight
-
-private struct AIInsightCard: View {
-    let entries: [LedgerEntry]
-
-    @AppStorage("aiInsightText") private var cached = ""
-    @AppStorage("aiInsightStamp") private var cachedStamp = ""
-    @State private var generating = false
-    @State private var nothingToSay = false
-    private let model = SystemLanguageModel.default
-
-    var body: some View {
-        let count = entries.lazy.filter { $0.kind == .debit }.count
-        let stamp = "\(count)-\(Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0)"
-
-        Group {
-            if case .available = model.availability, count >= RoastThresholds().minTransactions {
-                card(stamp: stamp)
-            }
-        }
-    }
-
-    private func card(stamp: String) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("Spending vibes", systemImage: "sparkles")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.muted)
-                Spacer()
-                if generating {
-                    ThinkingOrb(state: .breathing, size: .px20)
-                        .frame(width: 20, height: 20)
-                        .transition(.opacity)
-                }
-                Button {
-                    Task { await generate(stamp: stamp) }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(Theme.ink)
-                        .frame(width: 32, height: 32)
-                        .background(Theme.muted.opacity(0.15), in: .circle)
-                }
-                .disabled(generating)
-                .accessibilityLabel("New insight")
-            }
-            Group {
-                if nothingToSay {
-                    Text("Nothing roast-worthy right now. Check back after a few more purchases.")
-                } else if cached.isEmpty {
-                    Text("Reading your receipts…").redacted(reason: .placeholder)
-                } else {
-                    Text(cached).contentTransition(.opacity)
-                }
-            }
-            .font(.callout.weight(.medium))
-            .foregroundStyle(Theme.ink)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(18)
-        .background(Theme.surface, in: .rect(cornerRadius: 26, style: .continuous))
-        .borderBeam(.md, colorVariant: .colorful, theme: .auto, active: generating, borderRadius: 26)
-        .softShadow()
-        .padding(.horizontal)
-        .animation(.snappy, value: cached)
-        .task(id: stamp) {
-            if cachedStamp != stamp || (cached.isEmpty && !nothingToSay) { await generate(stamp: stamp) }
-        }
-    }
-
-    private func generate(stamp: String) async {
-        guard !generating else { return }
-        generating = true
-        defer { generating = false }
-
-        let currency = ExchangeRates.home
-        let all = entries.compactMap { RoastEntry($0, currency: currency) }
-        let candidates = RoastFactBuilder.candidates(entries: all, currency: currency)
-        guard let facts = RoastPicker.pick(from: candidates, recent: RoastHistory.recent()) else {
-            cached = ""
-            nothingToSay = true
-            return
-        }
-        nothingToSay = false
-
-        let universe = Set(all.compactMap(\.seller) + all.compactMap(\.category) + Calendar.current.weekdaySymbols)
-        let result = await RoastWriter.roast(for: facts, universe: universe, currency: currency)
-        guard !Task.isCancelled else { return }
-        cached = result.text
-        cachedStamp = stamp
-        RoastHistory.record(result.angle)
-    }
-}
-
 // MARK: - Cards
 
 private struct CardsRow: View {
@@ -605,7 +509,7 @@ private struct CardsRow: View {
                         NavigationLink {
                             EntriesListView(title: account.displayName, entries: account.entries + account.incoming)
                         } label: {
-                            AccountCardView(account: account, spentMinor: spent(on: account), currency: summary.currency, style: index, masked: masked)
+                            AccountCardView(account: account, spentMinor: spent(on: account), paidMinor: paid(on: account), currency: summary.currency, style: index, masked: masked)
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
@@ -645,20 +549,45 @@ private struct CardsRow: View {
     }
 
     private func spent(on account: BankAccount) -> Int {
-        summary.spending.filter { $0.account?.persistentModelID == account.persistentModelID }.reduce(0) { $0 + $1.spendMinor }
+        let purchases = summary.spending.filter { $0.account?.persistentModelID == account.persistentModelID }.reduce(0) { $0 + $1.spendMinor }
+        // Card bill payments leave this account.
+        let billPayments = summary.entries
+            .filter { $0.kind == .transfer && $0.toAccount?.kind == .card && $0.account?.persistentModelID == account.persistentModelID }
+            .reduce(0) { $0 + $1.homeMinor }
+        return purchases + billPayments
+    }
+
+    private func paid(on card: BankAccount) -> Int {
+        guard card.kind == .card else { return 0 }
+        return summary.entries
+            .filter { $0.kind == .transfer && $0.toAccount?.persistentModelID == card.persistentModelID }
+            .reduce(0) { $0 + $1.homeMinor }
     }
 }
 
 private struct AccountCardView: View {
     let account: BankAccount
     let spentMinor: Int
+    var paidMinor = 0
     let currency: String
     let style: Int
     let masked: Bool
 
     var body: some View {
         let latest = account.entries.filter { $0.balanceMinor != nil }.max { $0.date < $1.date }
-        let balance = latest?.balanceMinor.map { Money.format($0, currency: latest?.balanceCurrency ?? latest?.currency ?? currency) } ?? "—"
+        // Card-payment debits carry no balance; deduct those after the last known one.
+        let deducted = latest.map { last in
+            account.entries
+                .filter { $0.kind == .transfer && $0.balanceMinor == nil && $0.date > last.date && $0.currency == (last.balanceCurrency ?? last.currency) }
+                .reduce(0) { $0 + $1.amountMinor }
+        } ?? 0
+        // Bill payments restore the card's available limit.
+        let restored = latest.map { last in
+            account.incoming
+                .filter { $0.kind == .transfer && $0.date > last.date && $0.currency == (last.balanceCurrency ?? last.currency) }
+                .reduce(0) { $0 + $1.amountMinor }
+        } ?? 0
+        let balance = latest?.balanceMinor.map { Money.format($0 - deducted + restored, currency: latest?.balanceCurrency ?? latest?.currency ?? currency) } ?? "—"
 
         CardArt(seed: UInt64(style))
             .frame(height: 190)
@@ -690,7 +619,7 @@ private struct AccountCardView: View {
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text("Spent \(Money.plain(spentMinor))")
+                    Text(paidMinor > 0 ? "Spent \(Money.plain(spentMinor)) · Paid \(Money.plain(paidMinor))" : "Spent \(Money.plain(spentMinor))")
                         .font(.caption.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(.primary.opacity(0.65))

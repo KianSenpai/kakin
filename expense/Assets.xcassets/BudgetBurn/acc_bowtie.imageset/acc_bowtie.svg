@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180">
+  <g id="bow_l">
+    <path d="M100 121 L77 108 L77 134 Z" fill="#FF6F8E"/>
+    <path d="M100 121 L77 108 L77 134 Z" fill="none" stroke="#C94468" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="bow_r">
+    <path d="M100 121 L123 108 L123 134 Z" fill="#FF6F8E"/>
+    <path fill="#000000" fill-opacity="0.16" d="M123 108 L115.2 112.4 L123 117.8 Z M108 125.1 L108 125.5 L123 134 L123 117.8 Z"/>
+    <path fill="#FFFFFF" fill-opacity="0.38" d="M108 125.1 L108.4 116.2 L104.8 118.3 Z"/>
+    <path d="M100 121 L123 108 L123 134 Z" fill="none" stroke="#C94468" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <rect id="knot" x="93" y="113" width="14" height="16" rx="4" fill="#FF6F8E" stroke="#C94468" stroke-width="2.5"/>
+</svg>

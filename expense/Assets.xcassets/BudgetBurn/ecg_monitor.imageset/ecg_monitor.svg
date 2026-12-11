@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 100">
+  <g id="case">
+    <rect x="4" y="4" width="132" height="76" rx="8" fill="#CFC8EA"/>
+    <path fill="#FFFFFF" fill-opacity="0.4" d="M12 4 L11 4.1 L9.9 4.3 L8.9 4.6 L8 5.1 L7.1 5.7 L6.3 6.3 L5.7 7.1 L5.1 8 L4.6 8.9 L4.3 9.9 L4.1 11 L4 12 L4 31.9 L53.2 33.8 L101.7 4 Z"/>
+    <path fill="#FFD6E6" fill-opacity="0.26" d="M4 31.9 L4 72 L4.1 73 L4.3 74.1 L4.6 75.1 L5.1 76 L5.7 76.9 L6.4 77.7 L53.2 33.8 Z M53.2 33.8 L60.6 80 L98.8 41.2 Z"/>
+    <path fill="#7C70B4" fill-opacity="0.2" d="M101.7 4 L98.8 41.2 L136 35.8 Z M7.1 78.3 L8 78.9 L8.9 79.4 L9.9 79.7 L11 79.9 L12 80 L60.6 80 L53.2 33.8 L6.4 77.7 Z M60.6 80 L128 80 L129 79.9 L130.1 79.7 L131.1 79.4 L132 78.9 L132.9 78.3 L133.7 77.6 L98.8 41.2 Z"/>
+    <rect x="4" y="4" width="132" height="76" rx="8" fill="none" stroke="#9A90C0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <rect id="screen" x="12" y="12" width="116" height="60" rx="4" fill="#2E2745"/>
+  <path id="trace" d="M16 44 H40 L46 44 L52 24 L60 62 L66 44 H84 L90 44 L96 30 L102 56 L106 44 H124" fill="none" stroke="#6FF0B8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="54" y="80" width="32" height="14" fill="#9A90C0"/>
+  <rect x="38" y="92" width="64" height="6" rx="3" fill="#9A90C0"/>
+</svg>

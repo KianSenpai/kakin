@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 220">
+  <rect x="38" y="0" width="4" height="214" fill="#A79DCB"/>
+  <rect x="14" y="214" width="52" height="6" rx="3" fill="#A79DCB"/>
+  <g id="bag">
+    <rect x="18" y="6" width="44" height="64" rx="10" fill="#EAF7FF"/>
+    <path fill="#7FC4F2" fill-opacity="0.3" d="M18 39.7 L58.5 67.6 L59.1 67.1 L59.9 66.1 L60.7 65 L61.2 63.8 L61.7 62.6 L61.9 61.3 L62 60 L62 31.7 Z"/>
+    <rect x="18" y="6" width="44" height="64" rx="10" fill="none" stroke="#8DB8DE" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="fluid">
+    <rect x="22" y="30" width="36" height="36" rx="6" fill="#8ED3FF"/>
+    <path fill="#FFFFFF" fill-opacity="0.35" d="M28 30 L26.4 30.2 L25.7 30.5 L24.3 31.2 L23.2 32.3 L22.8 33 L22.2 34.4 L22.1 35.2 L22 60 L22.2 61.6 L22.5 62.3 L22.8 63 L23.7 64.2 L36.2 50.4 L41.3 30 Z"/>
+  </g>
+  <rect x="34" y="70" width="12" height="10" rx="2" fill="#A79DCB"/>
+  <circle id="drop" cx="40" cy="92" r="4" fill="#8ED3FF" stroke="#5FA9DC" stroke-width="2"/>
+  <path d="M40 100 V150 C40 170 20 170 20 190" fill="none" stroke="#8DB8DE" stroke-width="3" stroke-linecap="round"/>
+</svg>
