@@ -7,7 +7,7 @@ import SwiftUI
 struct PlacesView: View {
     @Query(sort: \Merchant.displayName) private var merchants: [Merchant]
     @Query(sort: \SpendCategory.sortOrder) private var categories: [SpendCategory]
-    @State private var search = ""
+    let search: String
     @State private var selected: Merchant?
     @Namespace private var hero
 
@@ -17,58 +17,44 @@ struct PlacesView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            let places = filtered
-            let uncategorized = places.filter { $0.category == nil }
-            List {
-                if !uncategorized.isEmpty {
+        let places = filtered
+        let uncategorized = places.filter { $0.category == nil }
+        List {
+            if !uncategorized.isEmpty {
+                Section {
+                    ForEach(uncategorized) { row($0) }
+                } header: {
+                    Text("Needs a category")
+                } footer: {
+                    Text("Choose a category once. All past and future purchases at that place use it.")
+                }
+            }
+            ForEach(categories) { category in
+                let members = places.filter { $0.category?.persistentModelID == category.persistentModelID }
+                if !members.isEmpty {
                     Section {
-                        ForEach(uncategorized) { row($0) }
+                        ForEach(members) { row($0) }
                     } header: {
-                        Text("Needs a category")
-                    } footer: {
-                        Text("Choose a category once. All past and future purchases at that place use it.")
-                    }
-                }
-                ForEach(categories) { category in
-                    let members = places.filter { $0.category?.persistentModelID == category.persistentModelID }
-                    if !members.isEmpty {
-                        Section {
-                            ForEach(members) { row($0) }
-                        } header: {
-                            Label(category.name, systemImage: category.symbol)
-                                .foregroundStyle(category.color)
-                        }
+                        Label(category.name, systemImage: category.symbol)
+                            .foregroundStyle(category.color)
                     }
                 }
             }
-            .overlay {
-                if merchants.isEmpty {
-                    ContentUnavailableView(
-                        "No places yet",
-                        systemImage: "mappin.and.ellipse",
-                        description: Text("Places appear here after you import card purchases.")
-                    )
-                } else if places.isEmpty {
-                    ContentUnavailableView.search(text: search)
-                }
+        }
+        .overlay {
+            if merchants.isEmpty {
+                ContentUnavailableView(
+                    "No places yet",
+                    systemImage: "mappin.and.ellipse",
+                    description: Text("Places appear here after you import card purchases.")
+                )
+            } else if places.isEmpty {
+                ContentUnavailableView.search(text: search)
             }
-            .themedList()
-            .navigationTitle("Categories")
-            .searchable(text: $search, prompt: "Search places")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    NavigationLink {
-                        CategoriesView()
-                    } label: {
-                        Label("Categories", systemImage: "square.grid.2x2")
-                    }
-                }
-            }
-            .appSheet(item: $selected) { merchant in
-                AppSheetScaffold { PlaceDetailView(merchant: merchant) }
-                    .heroDestination(id: merchant.persistentModelID, in: hero)
-            }
+        }
+        .themedList()
+        .appSheet(item: $selected) { merchant in
+            AppSheetScaffold { PlaceDetailView(merchant: merchant) }
         }
     }
 
@@ -136,6 +122,6 @@ struct PlaceDetailView: View {
 }
 
 #Preview {
-    PlacesView()
+    NavigationStack { PlacesView(search: "") }
         .modelContainer(LedgerStore.preview)
 }

@@ -54,7 +54,7 @@ struct CategoriesView: View {
 
 struct CategoryEditor: View {
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.drawerDismiss) private var dismiss
     @Query(sort: \SpendCategory.sortOrder) private var categories: [SpendCategory]
 
     let category: SpendCategory?

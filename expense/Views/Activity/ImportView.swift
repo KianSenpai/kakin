@@ -8,7 +8,7 @@ import ThinkingOrbsKit
 
 struct ImportView: View {
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.drawerDismiss) private var dismiss
 
     @State private var text = ""
     @State private var outcome: ImportOutcome?

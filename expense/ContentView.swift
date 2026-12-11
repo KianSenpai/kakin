@@ -14,6 +14,10 @@ struct ContentView: View {
     @State private var selection = 0
 
     var body: some View {
+        DrawerContainer { tabs }
+    }
+
+    private var tabs: some View {
         TabView(selection: $selection) {
             Tab("Overview", systemImage: "chart.xyaxis.line", value: 0) {
                 SummaryView()
@@ -21,13 +25,10 @@ struct ContentView: View {
             Tab("Activity", systemImage: "list.bullet.rectangle", value: 1) {
                 ActivityView()
             }
-            Tab("Categories", systemImage: "square.grid.2x2.fill", value: 2) {
-                PlacesView()
-            }
-            Tab("Plan", systemImage: "target", value: 3) {
+            Tab("Plan", systemImage: "target", value: 2) {
                 PlanView()
             }
-            Tab("Settings", systemImage: "gearshape", value: 4) {
+            Tab("Settings", systemImage: "gearshape", value: 3) {
                 SettingsView()
             }
         }

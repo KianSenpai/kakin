@@ -15,7 +15,7 @@ struct ReportAccountChoice: Hashable {
 struct SpendingReportFlow: View {
     static let drawerRadius: CGFloat = 40
     @Query(sort: \BankAccount.number) private var accounts: [BankAccount]
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.drawerDismiss) private var dismiss
 
     var body: some View {
         NavigationStack {

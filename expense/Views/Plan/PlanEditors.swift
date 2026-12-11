@@ -24,7 +24,7 @@ private struct AmountField: View {
 
 struct GoalEditor: View {
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.drawerDismiss) private var dismiss
 
     let goal: SavingsGoal?
 
@@ -176,7 +176,7 @@ struct GoalEditor: View {
 
 struct BudgetEditor: View {
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.drawerDismiss) private var dismiss
     @Query(sort: \SpendCategory.sortOrder) private var categories: [SpendCategory]
     @Query private var budgets: [Budget]
 

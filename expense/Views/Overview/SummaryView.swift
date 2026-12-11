@@ -75,10 +75,10 @@ struct SummaryView: View {
             .safeAreaInset(edge: .top, spacing: 0) { StatementReminders() }
             .background(Theme.background)
             .navigationTitle("Overview")
+            .navigationBarTitleDisplayMode(.inline)
             .onChange(of: accounts.count) { _, _ in
                 if !accounts.contains(where: { $0.persistentModelID == selectedAccount }) { selectedAccount = nil }
             }
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if !entries.isEmpty {
                     ToolbarItem(placement: .primaryAction) {
@@ -86,13 +86,8 @@ struct SummaryView: View {
                     }
                 }
             }
-            .sheet(isPresented: $showImport) { ImportView() }
-            .sheet(isPresented: $showReport) {
-                SpendingReportFlow()
-                    .presentationDragIndicator(.visible)
-                    .presentationCornerRadius(SpendingReportFlow.drawerRadius)
-                    .presentationBackground(Theme.drawer)
-            }
+            .appSheet(isPresented: $showImport) { ImportView() }
+            .appSheet(isPresented: $showReport, detents: [.large]) { SpendingReportFlow() }
         }
     }
 
@@ -127,9 +122,17 @@ struct SummaryView: View {
                     .foregroundStyle(Theme.muted)
                 accountMenu
             }
-            MoneyHero(text: Money.format(now, currency: summary.currency), size: 52, weight: .heavy)
+            ShrinkToFit {
+                Odometer(
+                    value: Money.double(now),
+                    format: .currency(code: summary.currency),
+                    showsDelta: false,
+                    style: OdometerStyle(up: Theme.accent, down: Theme.accentText, ink: Theme.ink, muted: Theme.muted)
+                )
+                .font(.system(size: 52, design: .rounded))
                 .foregroundStyle(Theme.ink)
-                .contentTransition(.numericText())
+            }
+            .padding(.horizontal)
             if before > 0 {
                 let change = Double(now - before) / Double(before)
                 let good = flow == .spent ? change <= 0 : change >= 0

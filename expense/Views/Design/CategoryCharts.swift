@@ -48,7 +48,6 @@ struct CategoryShareCard: View {
                     periodLabel: periodLabel
                 )
             }
-            .heroDestination(id: slice.id, in: hero)
         }
     }
 
@@ -144,9 +143,14 @@ struct CategoryBreakdownView: View {
                             .monospacedDigit()
                             .foregroundStyle(Theme.ink)
                     }
-                    SegmentBar(slices: top.enumerated().map { index, store in
-                        BarSlice(id: store.id, valueMinor: store.totalMinor, color: shade(index))
-                    } + (restTotal > 0 ? [BarSlice(id: "__rest", valueMinor: restTotal, color: Theme.muted.opacity(0.4))] : []))
+                    RingBreakdown(
+                        slices: top.enumerated().map { index, store in
+                            RingBreakdown<FloatingPointFormatStyle<Double>.Currency>.Slice(label: store.name, value: Money.double(store.totalMinor), color: shade(index))
+                        } + (restTotal > 0 ? [.init(label: "Other", value: Money.double(restTotal), color: Theme.muted.opacity(0.4))] : []),
+                        format: .currency(code: currency),
+                        showsLegend: false
+                    )
+                    .frame(maxWidth: .infinity)
                 }
 
                 SummaryCard(stores.count == 1 ? "1 store" : "\(stores.count) stores") {

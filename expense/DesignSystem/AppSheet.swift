@@ -19,26 +19,14 @@ private struct AppSheetPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .presentationDetents(detents)
-            .presentationDragIndicator(.visible)
-            .presentationCornerRadius(Radius.sheet)
-            .presentationBackgroundInteraction(.disabled)
+            .preference(key: DrawerDetentsKey.self, value: DrawerMotion.fractions(from: detents))
             .scrollDismissesKeyboard(.interactively)
+            .scrollContentBackground(.hidden)
+            .containerBackground(AppColor.sheet, for: .navigation)
+            .background(AppColor.sheet)
+            .environment(\.inDrawer, true)
             .tint(Theme.brand)
             .motionPolicy()
-            .modifier(LegacySheetBackground())
-    }
-}
-
-/// iOS 26 uses the system sheet material.
-private struct LegacySheetBackground: ViewModifier {
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 26, *) {
-            content
-        } else {
-            content.presentationBackground(AppColor.sheet)
-        }
     }
 }
 
@@ -61,7 +49,7 @@ struct AppSheetScaffold<Content: View>: View {
     var action: SheetAction?
     @ViewBuilder var content: Content
 
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.drawerDismiss) private var dismiss
     @State private var confirmDiscard = false
 
     var body: some View {
@@ -83,7 +71,7 @@ struct AppSheetScaffold<Content: View>: View {
                     }
                 }
         }
-        .interactiveDismissDisabled(dirty)
+        .preference(key: DrawerLockKey.self, value: dirty)
         .confirmationDialog("Discard changes?", isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Discard changes", role: .destructive) { dismiss() }
             Button("Keep editing", role: .cancel) {}
@@ -103,9 +91,7 @@ extension View {
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping (Item) -> Content
     ) -> some View {
-        sheet(item: item, onDismiss: onDismiss) { item in
-            content(item).appSheetPresentation(detents: detents)
-        }
+        drawer(item: item, detents: detents, onDismiss: onDismiss, content: content)
     }
 
     func appSheet<Content: View>(
@@ -114,17 +100,17 @@ extension View {
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping () -> Content
     ) -> some View {
-        sheet(isPresented: isPresented, onDismiss: onDismiss) {
-            content().appSheetPresentation(detents: detents)
-        }
+        drawer(isPresented: isPresented, detents: detents, onDismiss: onDismiss, content: content)
     }
 }
 
 #Preview("Sheet") {
-    Text("Host")
-        .appSheet(isPresented: .constant(true)) {
-            AppSheetScaffold(action: SheetAction(title: "Done") {}) {
-                List { Text("Row") }.navigationTitle("Sheet")
+    DrawerContainer {
+        Text("Host")
+            .appSheet(isPresented: .constant(true)) {
+                AppSheetScaffold(action: SheetAction(title: "Done") {}) {
+                    List { Text("Row") }.navigationTitle("Sheet")
+                }
             }
-        }
+    }
 }

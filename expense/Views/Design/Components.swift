@@ -145,7 +145,7 @@ struct EntryRow: View {
                 Text(entry.title)
                     .font(.body.weight(.medium))
                     .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(Theme.muted)

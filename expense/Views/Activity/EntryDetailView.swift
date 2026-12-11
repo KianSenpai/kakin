@@ -6,7 +6,7 @@ import SwiftUI
 
 struct EntryDetailView: View {
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.drawerDismiss) private var dismiss
     @Bindable var entry: LedgerEntry
     @Query(sort: \SpendCategory.sortOrder) private var categories: [SpendCategory]
 

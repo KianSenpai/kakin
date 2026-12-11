@@ -95,16 +95,45 @@ extension UIColor {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var inDrawer = false
+}
+
 struct ThemedList: ViewModifier {
+    @Environment(\.inDrawer) private var inDrawer
+
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
-            .background(Theme.background)
+            .background(inDrawer ? Theme.drawer : Theme.background)
     }
 }
 
 extension View {
     func themedList() -> some View { modifier(ThemedList()) }
+}
+
+struct ShrinkToFit<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var natural: CGSize = .zero
+    @State private var available: CGFloat = 0
+
+    private var scale: CGFloat {
+        natural.width > 0 && available > 0 ? min(1, available / natural.width) : 1
+    }
+
+    var body: some View {
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: natural.height * scale)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+            .overlay {
+                content
+                    .fixedSize()
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { natural = $0 }
+                    .scaleEffect(scale)
+            }
+    }
 }
 
 struct MoneyHero: View {
