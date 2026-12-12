@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180">
-  <circle cx="126" cy="84" r="11" fill="#fff" stroke="#1E1E1E" stroke-width="3"/><circle cx="126" cy="84" r="2.5" fill="#1E1E1E"/>
-  <circle cx="152" cy="84" r="11" fill="#fff" stroke="#1E1E1E" stroke-width="3"/><circle cx="152" cy="84" r="2.5" fill="#1E1E1E"/>
-  <path d="M114 62 L134 70 M144 70 L164 62" stroke="#1E1E1E" stroke-width="4" stroke-linecap="round"/>
-  <path d="M130 130 L137 124 L144 132 L151 124 L158 132 L165 126" fill="none" stroke="#1E1E1E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path id="sweat_a" d="M178 60 C172 70 172 76 178 76 C184 76 184 70 178 60 Z" fill="#7FD0FF" stroke="#1E1E1E" stroke-width="2.5"/>
-  <path id="sweat_b" d="M108 50 C103 58 103 63 108 63 C113 63 113 58 108 50 Z" fill="#7FD0FF" stroke="#1E1E1E" stroke-width="2.5"/>
-</svg>

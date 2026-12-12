@@ -7,11 +7,9 @@ import SwiftUI
 nonisolated enum Scenery {
     static let room = CGSize(width: 400, height: 300)
 
-    static let pig = CGRect(x: 100, y: 70, width: 200, height: 180)
+    static let cat = CGRect(x: 100, y: 70, width: 200, height: 180)
     static let tableTop = CGRect(x: 292, y: 198, width: 102, height: 8)
     static let mug = CGRect(x: 322, y: 158, width: 40, height: 40)
-    static let steam = CGRect(x: 329, y: 122, width: 24, height: 36)
-    static let bubble = CGRect(x: 143, y: 26, width: 120, height: 66)
     static let monitor = CGRect(x: 298, y: 34, width: 98, height: 70)
     static let drip = CGRect(x: 20, y: 76, width: 56, height: 154)
     static let floorY: CGFloat = 240

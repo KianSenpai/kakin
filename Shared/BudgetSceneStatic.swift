@@ -54,31 +54,10 @@ struct SceneTable: View {
     }
 }
 
-struct SceneBubble: View {
-    let text: String
-
-    var body: some View {
-        ZStack {
-            Image("bubble").resizable().scaleEffect(x: -1, y: 1)
-            Text(text)
-                .font(.system(size: 15, weight: .heavy, design: .rounded))
-                .foregroundStyle(Color(white: 0.12))
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-                .padding(.horizontal, 12)
-                .offset(y: -6)
-        }
-        .placed(Scenery.bubble)
-        .accessibilityHidden(true)
-    }
-}
-
 struct BudgetSceneStatic: View {
     let state: BudgetState
     let intensity: Double
     var showPuffs = true
-    var drawsSweat = false
-    var showsBubble = false
 
     var body: some View {
         let p = Scenery.progress(state: state, intensity: intensity)
@@ -95,28 +74,29 @@ struct BudgetSceneStatic: View {
                 Image("iv_drip").resizable().placed(Scenery.drip)
             }
             flames(p: p, count: count, isBehind: true)
-            pig
+            cat
             SceneTable()
             Image("mug").resizable().placed(Scenery.mug)
             flames(p: p, count: count, isBehind: false)
             if showPuffs { puffs(p: p, count: count) }
             SceneVignette(progress: p)
             if life { Color.red.opacity(0.09).frame(width: Scenery.room.width, height: Scenery.room.height) }
-            if showsBubble { SceneBubble(text: state.bubbleText) }
         }
         .frame(width: Scenery.room.width, height: Scenery.room.height)
         .clipped()
     }
 
-    private var pig: some View {
-        let faces = ["face_calm", "face_alert", "face_danger", "face_lifesupport"]
+    private var cat: some View {
+        let mood = CatMood.resolve(state: state, intensity: intensity, localHour: 12, daysSinceLastTransaction: 0, regenCount: 0)
+        let preset = mood.preset
         let life = state == .lifeSupport
         return ZStack {
-            Image("pig_base").resizable()
-            Image(faces[state.rawValue]).resizable()
-            if drawsSweat && state == .alert { Image("sweat").resizable() }
+            Image(preset.image).resizable()
+            ForEach(preset.accessories.sorted { $0.zIndex < $1.zIndex }, id: \.self) { accessory in
+                Image(accessory.rawValue).resizable()
+            }
         }
-        .placed(Scenery.pig)
+        .placed(Scenery.cat)
         .rotationEffect(.degrees(life ? -8 : 0), anchor: .bottom)
         .offset(y: life ? 6 : 0)
     }
@@ -165,7 +145,7 @@ struct BudgetSceneStatic: View {
 #Preview("Static") {
     VStack {
         ForEach(BudgetState.allCases, id: \.self) { s in
-            BudgetSceneStatic(state: s, intensity: 0.5, drawsSweat: true, showsBubble: true)
+            BudgetSceneStatic(state: s, intensity: 0.5)
                 .scaleEffect(0.4)
                 .frame(width: 160, height: 120)
         }

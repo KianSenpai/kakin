@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180">
-  <path d="M118 76 L134 92 M134 76 L118 92 M142 76 L158 92 M158 76 L142 92" stroke="#1E1E1E" stroke-width="4" stroke-linecap="round"/>
-  <path d="M134 128 H164" stroke="#1E1E1E" stroke-width="4" stroke-linecap="round"/>
-  <path id="tongue" d="M146 128 V142 C146 150 158 150 158 142 V128 Z" fill="#E8456B" stroke="#1E1E1E" stroke-width="3" stroke-linejoin="round"/>
-</svg>

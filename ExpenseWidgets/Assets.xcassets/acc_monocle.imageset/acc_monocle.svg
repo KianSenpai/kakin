@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180">
+  <path id="chain" d="M133 80 C143 98 143 122 128 138" fill="none" stroke="#E3A92F" stroke-width="2" stroke-linecap="round"/>
+  <circle id="lens" cx="120" cy="69" r="16" fill="#FFFFFF" fill-opacity=".14" stroke="#E3A92F" stroke-width="3.5"/>
+  <path d="M110 62 Q114 57 120 56" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

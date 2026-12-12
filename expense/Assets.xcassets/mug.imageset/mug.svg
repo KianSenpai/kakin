@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
-  <path id="handle" d="M58 28 H66 C76 28 76 54 64 54 H58" fill="none" stroke="#1E1E1E" stroke-width="4"/>
-  <path id="cup" d="M12 22 H60 V56 C60 68 52 74 36 74 C20 74 12 68 12 56 Z" fill="#F0C040" stroke="#1E1E1E" stroke-width="4" stroke-linejoin="round"/>
-  <ellipse cx="36" cy="22" rx="24" ry="5" fill="#6B3A1E" stroke="#1E1E1E" stroke-width="3"/>
-</svg>

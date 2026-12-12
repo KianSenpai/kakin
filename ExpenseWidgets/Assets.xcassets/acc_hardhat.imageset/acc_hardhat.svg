@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180">
+  <g id="dome">
+    <path d="M78 33 C78 9 122 9 122 33 Z" fill="#FFD36B"/>
+    <path fill="#E8902B" fill-opacity="0.25" d="M115.1 19.5 L111.8 17.5 L108.1 16.1 L104.1 15.3 L100 15 L98.3 15.1 L106 33 L122 33 L121.5 28.8 L120.1 25.1 L117.9 22 Z"/>
+    <path d="M78 33 C78 9 122 9 122 33 Z" fill="none" stroke="#E3A92F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <rect id="ridge" x="96" y="10" width="8" height="22" fill="#FFB43B"/>
+  <g id="brim">
+    <rect x="70" y="31" width="60" height="6" rx="3" fill="#FFD36B"/>
+    <rect x="70" y="31" width="60" height="6" rx="3" fill="none" stroke="#E3A92F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>
