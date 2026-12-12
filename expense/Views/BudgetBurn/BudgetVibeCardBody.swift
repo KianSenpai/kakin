@@ -41,12 +41,7 @@ struct BudgetVibeCardBody: View {
             bottomRow
         }
         .padding(18)
-        .background(scheme == .dark ? Color.black : Color.white, in: .rect(cornerRadius: Radius.card, style: .continuous))
-        .overlay {
-            if scheme == .dark {
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1)
-            }
-        }
+        .background(scheme == .dark ? Theme.tile : Color.white, in: .rect(cornerRadius: Radius.card, style: .continuous))
         .borderBeam(.md, colorVariant: .colorful, theme: .auto, active: vm.isThinking, borderRadius: Radius.card)
         .shadow(color: scheme == .dark ? .clear : .black.opacity(0.10), radius: 18, x: 0, y: 8)
         .onAppear { onScreen = true }

@@ -135,7 +135,7 @@ struct LedgerImporter {
         let s = sender.lowercased()
         return senders.contains { allowed in
             let a = allowed.name.lowercased()
-            return s.contains(a) || a.contains(s)
+            return !a.isEmpty && s.contains(a)
         }
     }
 
@@ -246,6 +246,7 @@ struct LedgerImporter {
             $0.kind == .transfer
                 && $0.amountMinor == message.amountMinor
                 && abs($0.date.timeIntervalSince(message.date)) < 2 * 86_400
+                && ($0.account == nil || message.accountNumber.isEmpty || $0.account?.number == message.accountNumber.uppercased())
         }
     }
 

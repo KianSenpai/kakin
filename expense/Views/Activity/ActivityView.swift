@@ -220,7 +220,7 @@ struct ActivityView: View {
                 } actions: {
                     Button("Paste messages") { showImport = true }
                 }
-            } else if filtered.isEmpty {
+            } else if sections.isEmpty {
                 if transactionSearch.isEmpty {
                     ContentUnavailableView {
                         Label("No matching transactions", systemImage: "line.3.horizontal.decrease.circle")

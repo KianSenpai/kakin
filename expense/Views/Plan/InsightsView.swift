@@ -57,7 +57,7 @@ struct InsightsView: View {
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
-        .background(Theme.background)
+        .background(Theme.drawer)
         .navigationTitle("Insights")
         .navigationBarTitleDisplayMode(.inline)
     }

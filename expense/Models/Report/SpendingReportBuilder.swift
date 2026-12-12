@@ -33,7 +33,7 @@ struct SpendingReportResult {
 @Observable
 final class SpendingReportBuilder {
     enum Phase: Equatable {
-        case idle, aggregating, writing, finished
+        case idle, aggregating, writing, finished, failed
     }
 
     private(set) var phase: Phase = .idle
@@ -50,7 +50,10 @@ final class SpendingReportBuilder {
             endDate: ReportFormat.day(request.interval.end.addingTimeInterval(-1), calendar: calendar)
         )
 
-        let transactions = Self.snapshot(request, context: context)
+        guard let transactions = Self.snapshot(request, context: context) else {
+            phase = .failed
+            return
+        }
         let home = ExchangeRates.home
         let reports = await Task.detached(priority: .userInitiated) {
             ReportAggregator.build(
@@ -87,14 +90,14 @@ final class SpendingReportBuilder {
         phase = .finished
     }
 
-    private static func snapshot(_ request: ReportRequest, context: ModelContext) -> [ReportTransaction] {
+    private static func snapshot(_ request: ReportRequest, context: ModelContext) -> [ReportTransaction]? {
         let start = request.previous.start
         let end = request.interval.end
         let descriptor = FetchDescriptor<LedgerEntry>(
             predicate: #Predicate { $0.date >= start && $0.date < end },
             sortBy: [SortDescriptor(\.date)]
         )
-        let entries = (try? context.fetch(descriptor)) ?? []
+        guard let entries = try? context.fetch(descriptor) else { return nil }
         return entries.compactMap { entry in
             let number = entry.account?.number
             if let wanted = request.accountNumber, number != wanted { return nil }

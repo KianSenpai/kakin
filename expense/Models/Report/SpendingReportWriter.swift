@@ -118,24 +118,15 @@ nonisolated enum SpendingReportWriter {
     }
 
     private static func generate(prompt: String, options: GenerationOptions) async -> ReportDraft? {
-        await withTaskGroup(of: ReportDraft?.self) { group in
-            group.addTask {
-                let session = LanguageModelSession(instructions: instructions)
-                guard let report = try? await session.respond(to: prompt, generating: SpendingReport.self, options: options).content else { return nil }
-                return ReportDraft(
-                    headline: report.headline,
-                    topCategoryInsight: report.topCategoryInsight,
-                    topSellersInsight: report.topSellersInsight,
-                    trendInsight: report.trendInsight
-                )
-            }
-            group.addTask {
-                try? await Task.sleep(for: timeout)
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
+        await ModelCall.run(timeout: timeout) {
+            let session = LanguageModelSession(instructions: instructions)
+            guard let report = try? await session.respond(to: prompt, generating: SpendingReport.self, options: options).content else { return nil }
+            return ReportDraft(
+                headline: report.headline,
+                topCategoryInsight: report.topCategoryInsight,
+                topSellersInsight: report.topSellersInsight,
+                trendInsight: report.trendInsight
+            )
         }
     }
 

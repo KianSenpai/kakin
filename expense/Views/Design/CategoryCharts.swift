@@ -176,7 +176,7 @@ struct CategoryBreakdownView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
-        .background(Theme.background)
+        .background(Theme.drawer)
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
     }

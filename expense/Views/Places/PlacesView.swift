@@ -19,6 +19,7 @@ struct PlacesView: View {
     var body: some View {
         let places = filtered
         let uncategorized = places.filter { $0.category == nil }
+        let byCategory = Dictionary(grouping: places.filter { $0.category != nil }) { $0.category?.persistentModelID }
         List {
             if !uncategorized.isEmpty {
                 Section {
@@ -30,7 +31,7 @@ struct PlacesView: View {
                 }
             }
             ForEach(categories) { category in
-                let members = places.filter { $0.category?.persistentModelID == category.persistentModelID }
+                let members = byCategory[category.persistentModelID] ?? []
                 if !members.isEmpty {
                     Section {
                         ForEach(members) { row($0) }

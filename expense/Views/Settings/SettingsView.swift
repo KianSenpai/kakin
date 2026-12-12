@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var showGuide = false
     @State private var editingAccount: BankAccount?
     @State private var confirmWipe = false
+    @State private var wipeFailed = false
     @AppStorage(LedgerStore.demoKey) private var demo = false
     @AppStorage(Period.monthStartKey) private var monthStartDay = 1
 
@@ -150,8 +151,17 @@ struct SettingsView: View {
             }
             .confirmationDialog("Delete all \(entries.count) transactions?", isPresented: $confirmWipe, titleVisibility: .visible) {
                 Button("Delete all", role: .destructive) {
-                    try? context.delete(model: LedgerEntry.self)
+                    do {
+                        try context.delete(model: LedgerEntry.self)
+                    } catch {
+                        wipeFailed = true
+                    }
                 }
+            }
+            .alert("Couldn't delete transactions", isPresented: $wipeFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Nothing was removed. Try again.")
             }
         }
     }

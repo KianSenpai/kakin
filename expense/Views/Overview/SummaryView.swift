@@ -1,12 +1,9 @@
 //  SummaryView.swift
 //  expense
 
-import BorderBeamKit
 import Charts
-import FoundationModels
 import SwiftData
 import SwiftUI
-import ThinkingOrbsKit
 
 struct SummaryView: View {
     @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
@@ -156,6 +153,8 @@ struct SummaryView: View {
             Button("Previous \(period.unitName)", systemImage: "chevron.left") {
                 anchor = period.shift(anchor, by: -1)
             }
+            .frame(width: 44, height: 44)
+            .contentShape(.rect)
             Spacer()
             Button {
                 anchor = .now
@@ -163,6 +162,8 @@ struct SummaryView: View {
                 Text(period.label(for: interval))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.ink)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
             }
             .disabled(period.isCurrent(interval))
             .accessibilityHint(period.isCurrent(interval) ? "" : "Jumps back to the current \(period.unitName)")
@@ -170,14 +171,15 @@ struct SummaryView: View {
             Button("Next \(period.unitName)", systemImage: "chevron.right") {
                 anchor = period.shift(anchor, by: 1)
             }
+            .frame(width: 44, height: 44)
+            .contentShape(.rect)
             .disabled(interval.end > .now)
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
         .font(.body.weight(.semibold))
         .tint(Theme.brand)
-        .padding(.horizontal, 28)
-        .frame(minHeight: 32)
+        .padding(.horizontal, 16)
     }
 
     private var emptyLedger: some View {
@@ -288,52 +290,106 @@ private struct TrendChart: View {
     let entries: [LedgerEntry]
     let flow: Flow
 
-    @State private var rawSelection: Date?
     @AppStorage("trendCompare") private var compareRaw = TrendCompare.previous.rawValue
 
     private var bucketName: String {
         summary.period.bucket == .hour ? "hour" : summary.period.bucket == .month ? "month" : "day"
     }
 
-    // Mean per bucket across every other period.
-    private func averageMinor() -> (periods: Int, value: Int)? {
-        let calendar = Calendar.current
-        let period = summary.period
-        guard let earliest = entries.map(\.date).min() else { return nil }
-        let first = period.interval(containing: earliest).start
-        let periods = (calendar.dateComponents([period.component], from: first, to: .now).value(for: period.component) ?? 0) + 1
-        guard summary.interval.start >= first else { return (periods, 0) }
-        let elapsed = summary.buckets(for: flow).filter { $0.start <= .now }.count
-        let span = (calendar.dateComponents([period.bucket], from: first, to: .now).value(for: period.bucket) ?? 0) + 1
-        let units = span - elapsed
-        guard units > 0 else { return (periods, 0) }
-        let total = entries
-            .filter { $0.date <= .now && !summary.interval.contains($0.date) }
-            .reduce(0) { sum, entry in
-                switch flow {
-                case .spent: sum + (entry.affectsSpending ? entry.spendMinor : 0)
-                case .received: sum + (entry.kind == .credit && !entry.isRefund ? entry.homeMinor : 0)
-                }
-            }
-        return (periods, total / units)
-    }
-
     var body: some View {
         let buckets = summary.buckets(for: flow)
         let current = buckets.filter { $0.start <= .now }.map { ChartPoint(date: $0.start, value: $0.totalMinor) }
         let prior = zip(buckets.map(\.start), previous.buckets(for: flow)).map { ChartPoint(date: $0, value: $1.totalMinor) }
-        let stats = averageMinor()
+        let stats = summary.averagePerBucket(in: entries, flow: flow)
         let canChoose = (stats?.periods ?? 0) > 2
         let mode: TrendCompare = canChoose ? (TrendCompare(rawValue: compareRaw) ?? .previous) : .previous
         let average = stats?.value ?? 0
         let maxValue = max(current.map(\.value).max() ?? 0, mode == .previous ? (prior.map(\.value).max() ?? 0) : average, 1)
-        let shown = rawSelection.flatMap { date in current.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) } }
         let calendar = Calendar.current
         let halfBucket = buckets.first.flatMap { first in
             calendar.date(byAdding: summary.period.bucket, value: 1, to: first.start).map { $0.timeIntervalSince(first.start) / 2 }
         } ?? 0
 
         VStack(spacing: 12) {
+            TrendPlot(
+                summary: summary,
+                current: current,
+                prior: prior,
+                mode: mode,
+                average: average,
+                hasAverage: stats != nil,
+                maxValue: maxValue,
+                halfBucket: halfBucket,
+                bucketName: bucketName
+            )
+
+            if canChoose {
+                HStack(spacing: 8) {
+                    ForEach(TrendCompare.allCases) { item in
+                        let selected = mode == item
+                        Button {
+                            withAnimation(.snappy(duration: 0.25)) { compareRaw = item.rawValue }
+                        } label: {
+                            HStack(spacing: 7) {
+                                Circle()
+                                    .fill(Theme.accent)
+                                    .frame(width: 8, height: 8)
+                                    .opacity(selected ? 1 : 0.45)
+                                Text(item == .previous ? "Last \(summary.period.unitName)" : "\(bucketName.capitalized) average")
+                                    .font(.subheadline.weight(.semibold))
+                            }
+                            .foregroundStyle(selected ? Color.black : Theme.muted)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(selected ? Theme.accent : Theme.tile, in: .capsule)
+                            .contentShape(.capsule)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+            }
+
+            HStack(spacing: 18) {
+                legend(Theme.brand, summary.period.isCurrent(summary.interval) ? "This \(summary.period.unitName)" : summary.period.label(for: summary.interval))
+                if mode == .average {
+                    legend(Theme.accent, "Avg · \(Money.format(average, currency: summary.currency))")
+                } else {
+                    legend(Theme.accent, "Previous \(summary.period.unitName)")
+                }
+            }
+            .font(.caption.weight(.medium))
+            .foregroundStyle(Theme.muted)
+        }
+        .padding(16)
+        .background(Theme.surface, in: .rect(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.tile, lineWidth: 1))
+        .padding(.horizontal)
+        .padding(.top, -8)
+    }
+
+    private func legend(_ color: Color, _ text: String) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(text)
+        }
+    }
+}
+
+private struct TrendPlot: View {
+    let summary: PeriodSummary
+    let current: [ChartPoint]
+    let prior: [ChartPoint]
+    let mode: TrendCompare
+    let average: Int
+    let hasAverage: Bool
+    let maxValue: Int
+    let halfBucket: TimeInterval
+    let bucketName: String
+
+    @State private var rawSelection: Date?
+
+    var body: some View {
+        let shown = rawSelection.flatMap { date in current.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) } }
             Chart {
                 ForEach(current) { point in
                     BarMark(
@@ -342,7 +398,7 @@ private struct TrendChart: View {
                         width: .ratio(0.8)
                     )
                     .foregroundStyle(Theme.brand)
-                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4))
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6))
                 }
 
                 switch mode {
@@ -370,7 +426,7 @@ private struct TrendChart: View {
                             Tooltip(
                                 point: shown,
                                 previous: prior.first { $0.date == shown.date }?.value,
-                                average: stats == nil ? nil : average,
+                                average: hasAverage ? average : nil,
                                 currency: summary.currency,
                                 period: summary.period
                             )
@@ -401,34 +457,50 @@ private struct TrendChart: View {
             }
             .chartXSelection(value: $rawSelection)
             .containerRelativeFrame(.vertical) { height, _ in min(max(height * 0.3, 190), 280) }
-            .accessibilityLabel("Total per \(bucketName) for the \(summary.period.unitName), compared with the \(mode == .previous ? "previous \(summary.period.unitName)" : "average per \(bucketName)")")
-
-            HStack(spacing: 18) {
-                legend(Theme.brand, summary.period.isCurrent(summary.interval) ? "This \(summary.period.unitName)" : summary.period.label(for: summary.interval))
-                legend(Theme.accent, mode == .previous ? "Previous \(summary.period.unitName)" : "Avg per \(bucketName) · \(Money.format(average, currency: summary.currency))")
-            }
-            .font(.caption)
-            .foregroundStyle(Theme.muted)
-
-            if canChoose {
-                Picker("Compare with", selection: $compareRaw) {
-                    Text("Last \(summary.period.unitName)").tag(TrendCompare.previous.rawValue)
-                    Text("Daily average").tag(TrendCompare.average.rawValue)
-                }
-                .pickerStyle(.segmented)
-            }
-        }
-        .padding(.horizontal)
-        .padding(.top, 40)
+        .accessibilityChartDescriptor(TrendDescriptor(
+            points: current,
+            prior: mode == .previous ? prior : [],
+            period: summary.period,
+            currency: summary.currency,
+            title: "Total per \(bucketName) for the \(summary.period.unitName)"
+        ))
         .sensoryFeedback(.selection, trigger: shown?.date)
     }
+}
 
-    private func legend(_ color: Color, _ text: String) -> some View {
-        HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 10, height: 10)
-            Text(text)
-        }
+private struct TrendDescriptor: AXChartDescriptorRepresentable {
+    let points: [ChartPoint]
+    let prior: [ChartPoint]
+    let period: Period
+    let currency: String
+    let title: String
+
+    private func label(_ date: Date) -> String {
+        date.formatted(period == .day ? .dateTime.hour() : (period == .year ? .dateTime.month(.wide) : .dateTime.day().month(.abbreviated)))
     }
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let peak = max(points.map(\.value).max() ?? 0, prior.map(\.value).max() ?? 0, 1)
+        let x = AXCategoricalDataAxisDescriptor(title: "Date", categoryOrder: points.map { label($0.date) })
+        let y = AXNumericDataAxisDescriptor(title: "Total", range: 0...Money.double(peak), gridlinePositions: []) {
+            Money.format(Int(($0 * 1000).rounded()), currency: currency)
+        }
+        var series = [AXDataSeriesDescriptor(
+            name: "This \(period.unitName)",
+            isContinuous: false,
+            dataPoints: points.map { AXDataPoint(x: label($0.date), y: Money.double($0.value)) }
+        )]
+        if !prior.isEmpty {
+            series.append(AXDataSeriesDescriptor(
+                name: "Previous \(period.unitName)",
+                isContinuous: false,
+                dataPoints: prior.map { AXDataPoint(x: label($0.date), y: Money.double($0.value)) }
+            ))
+        }
+        return AXChartDescriptor(title: title, summary: nil, xAxis: x, yAxis: y, additionalAxes: [], series: series)
+    }
+
+    func updateChartDescriptor(_ descriptor: AXChartDescriptor) {}
 }
 
 private struct Tooltip: View {

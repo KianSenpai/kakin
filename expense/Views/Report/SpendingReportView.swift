@@ -228,6 +228,14 @@ struct SpendingReportScreen: View {
                 } else {
                     report(result)
                 }
+            } else if builder.phase == .failed {
+                ContentUnavailableView {
+                    Label("Couldn't load transactions", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text("Something went wrong reading your data. Try again.")
+                } actions: {
+                    Button("Try again") { Task { await builder.build(request, context: context) } }
+                }
             } else {
                 progress
             }

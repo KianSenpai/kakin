@@ -188,6 +188,15 @@ private struct DrawerPanel: View {
             if dragStartedInHeader == nil { panelTop = newValue }
         }
         .simultaneousGesture(dragGesture)
+        .background {
+            DrawerBodyPan(
+                isActive: item.isOpen && center.items.last?.id == item.id,
+                panelTop: panelTop,
+                headerZone: headerZone,
+                onChange: { drag = $0 },
+                onEnd: { finishDrag(translation: $0, velocity: $1) }
+            )
+        }
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { if !locked { center.close(item.id) } }
         .onChange(of: drag) { _, value in
@@ -208,19 +217,23 @@ private struct DrawerPanel: View {
             .onEnded { value in
                 defer { dragStartedInHeader = nil }
                 guard dragStartedInHeader == true else { return }
-                let projected = baseHeight - value.translation.height - value.velocity.height * 0.2
-                var candidates = detents.map { containerHeight * $0 }
-                if !locked { candidates.append(0) }
-                let target = candidates.min { abs($0 - projected) < abs($1 - projected) } ?? baseHeight
-                if target == 0 {
-                    center.close(item.id)
-                } else {
-                    withAnimation(DrawerMotion.snap) {
-                        detentIndex = detents.firstIndex { containerHeight * $0 == target } ?? index
-                        drag = 0
-                    }
-                }
+                finishDrag(translation: value.translation.height, velocity: value.velocity.height)
             }
+    }
+
+    private func finishDrag(translation: CGFloat, velocity: CGFloat) {
+        let projected = baseHeight - translation - velocity * 0.2
+        var candidates = detents.map { containerHeight * $0 }
+        if !locked { candidates.append(0) }
+        let target = candidates.min { abs($0 - projected) < abs($1 - projected) } ?? baseHeight
+        if target == 0 {
+            center.close(item.id)
+        } else {
+            withAnimation(DrawerMotion.snap) {
+                detentIndex = detents.firstIndex { containerHeight * $0 == target } ?? index
+                drag = 0
+            }
+        }
     }
 }
 
@@ -288,4 +301,98 @@ extension View {
 
 private struct DrawerFlag: Identifiable {
     let id = 0
+}
+
+// MARK: - Body pan
+
+/// Drags the drawer down when a swipe starts on content already scrolled to its top.
+private struct DrawerBodyPan: UIViewRepresentable {
+    var isActive: Bool
+    var panelTop: CGFloat
+    var headerZone: CGFloat
+    var onChange: (CGFloat) -> Void
+    var onEnd: (CGFloat, CGFloat) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> Anchor {
+        let view = Anchor()
+        view.isUserInteractionEnabled = false
+        view.coordinator = context.coordinator
+        return view
+    }
+
+    func updateUIView(_ view: Anchor, context: Context) {
+        context.coordinator.parent = self
+    }
+
+    final class Anchor: UIView {
+        weak var coordinator: Coordinator?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            coordinator?.attach(to: window)
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var parent: DrawerBodyPan?
+        private weak var window: UIWindow?
+        private weak var scrollView: UIScrollView?
+        private lazy var pan: UIPanGestureRecognizer = {
+            let recognizer = UIPanGestureRecognizer(target: self, action: #selector(handle(_:)))
+            recognizer.delegate = self
+            recognizer.cancelsTouchesInView = false
+            return recognizer
+        }()
+
+        func attach(to newWindow: UIWindow?) {
+            window?.removeGestureRecognizer(pan)
+            window = newWindow
+            newWindow?.addGestureRecognizer(pan)
+        }
+
+        deinit { window?.removeGestureRecognizer(pan) }
+
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let parent, parent.isActive, let window else { return false }
+            let point = pan.location(in: window)
+            let velocity = pan.velocity(in: window)
+            guard point.y - parent.panelTop >= parent.headerZone,
+                  velocity.y > 0, velocity.y > abs(velocity.x) else { return false }
+            scrollView = nil
+            var view = window.hitTest(point, with: nil)
+            while let current = view {
+                if let scroll = current as? UIScrollView,
+                   scroll.alwaysBounceVertical || scroll.contentSize.height > scroll.bounds.height {
+                    guard scroll.contentOffset.y <= -scroll.adjustedContentInset.top + 0.5 else { return false }
+                    scrollView = scroll
+                    break
+                }
+                view = current.superview
+            }
+            return true
+        }
+
+        func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool { true }
+
+        @objc private func handle(_ recognizer: UIPanGestureRecognizer) {
+            guard let parent else { return }
+            let y = recognizer.translation(in: recognizer.view).y
+            switch recognizer.state {
+            case .began:
+                // Cancel the scroll view's own pan so it doesn't bounce.
+                scrollView?.panGestureRecognizer.isEnabled = false
+                scrollView?.panGestureRecognizer.isEnabled = true
+                parent.onChange(max(0, y))
+            case .changed:
+                parent.onChange(max(0, y))
+            case .ended, .cancelled, .failed:
+                parent.onEnd(max(0, y), recognizer.velocity(in: recognizer.view).y)
+                scrollView = nil
+            default:
+                break
+            }
+        }
+    }
 }

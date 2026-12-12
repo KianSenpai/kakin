@@ -16,9 +16,11 @@ nonisolated struct ParsedMessage: Sendable, Hashable, Identifiable {
     var toAccountNumber: String? = nil
     var toAccountKind: AccountKind = .account
     let raw: String
+    /// Set for messages without a date, so repeats on different days stay distinct.
+    var fingerprintSalt = ""
 
     var id: String { fingerprint }
-    var fingerprint: String { MessageParser.fingerprint(raw) }
+    var fingerprint: String { MessageParser.fingerprint(raw) + fingerprintSalt }
 
     var isCardPayment: Bool { kind == .transfer && toAccountKind == .card }
 }
@@ -129,7 +131,8 @@ nonisolated enum MessageParser {
         }
     }
 
-    static func parseAll(_ text: String) -> [ParsedMessage] {
+    static func parseAll(_ text: String, receivedAt: Date = Date()) -> [ParsedMessage] {
+        let daySalt = "|" + receivedAt.formatted(.iso8601.year().month().day())
         let ns = text as NSString
         let range = NSRange(location: 0, length: ns.length)
         var found: [(location: Int, message: ParsedMessage)] = []
@@ -198,12 +201,13 @@ nonisolated enum MessageParser {
                 accountNumber: from.uppercased(),
                 accountKind: .account,
                 merchant: nil,
-                date: Date(), // No date in message.
+                date: receivedAt, // No date in message.
                 balanceMinor: nil,
                 balanceCurrency: nil,
                 toAccountNumber: card.uppercased(),
                 toAccountKind: .card,
-                raw: collapse(ns.substring(with: match.range))
+                raw: collapse(ns.substring(with: match.range)),
+                fingerprintSalt: daySalt
             )
             found.append((match.range.location, message))
         }
@@ -295,10 +299,11 @@ nonisolated enum MessageParser {
                 accountNumber: account.uppercased(),
                 accountKind: .account,
                 merchant: nil,
-                date: Date(), // No date in message.
+                date: receivedAt, // No date in message.
                 balanceMinor: group(match, 7, ns).flatMap(Money.minor),
                 balanceCurrency: group(match, 6, ns)?.uppercased(),
-                raw: collapse(ns.substring(with: match.range))
+                raw: collapse(ns.substring(with: match.range)),
+                fingerprintSalt: daySalt
             )
             found.append((match.range.location, message))
         }
@@ -331,8 +336,8 @@ nonisolated enum MessageParser {
             .filter { $0.firstMatch(of: hasAmount) != nil }
     }
 
-    static func parse(_ text: String) -> ParsedMessage? {
-        parseAll(text).first
+    static func parse(_ text: String, receivedAt: Date = Date()) -> ParsedMessage? {
+        parseAll(text, receivedAt: receivedAt).first
     }
 
     static func fingerprint(_ raw: String) -> String {

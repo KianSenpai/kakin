@@ -204,3 +204,31 @@ extension Money {
         decimal(minor).formatted(.number.precision(.fractionLength(3)))
     }
 }
+
+extension PeriodSummary {
+    /// Mean per bucket across every other period; nil without entries.
+    func averagePerBucket(
+        in all: [LedgerEntry],
+        flow: Flow,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> (periods: Int, value: Int)? {
+        guard let earliest = all.map(\.date).min() else { return nil }
+        let first = period.interval(containing: earliest, calendar: calendar).start
+        let periods = (calendar.dateComponents([period.component], from: first, to: now).value(for: period.component) ?? 0) + 1
+        guard interval.start >= first else { return (periods, 0) }
+        let elapsed = buckets(for: flow).filter { $0.start <= now }.count
+        let span = (calendar.dateComponents([period.bucket], from: first, to: now).value(for: period.bucket) ?? 0) + 1
+        let units = span - elapsed
+        guard units > 0 else { return (periods, 0) }
+        let total = all
+            .filter { $0.date <= now && !interval.contains($0.date) }
+            .reduce(0) { sum, entry in
+                switch flow {
+                case .spent: sum + (entry.affectsSpending ? entry.spendMinor : 0)
+                case .received: sum + (entry.kind == .credit && !entry.isRefund ? entry.homeMinor : 0)
+                }
+            }
+        return (periods, total / units)
+    }
+}

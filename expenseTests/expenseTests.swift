@@ -99,6 +99,76 @@ struct MessageParserTests {
         #expect(summary.categorySlices.first?.totalMinor == 6_000)
     }
 
+    @Test @MainActor func averagePerBucketExcludesCurrentPeriod() throws {
+        let container = try ModelContainer(
+            for: LedgerStore.schema,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let text = """
+        Card 4XXXXXXXXXXX1234 used for OMR 10.000 at SHOP on 05/11/2026 09:00:00.
+
+        Card 4XXXXXXXXXXX1234 used for OMR 20.000 at SHOP on 06/11/2026 09:00:00.
+
+        Card 4XXXXXXXXXXX1234 used for OMR 99.000 at SHOP on 02/12/2026 09:00:00.
+        """
+        _ = LedgerImporter(context: context).importMessages(MessageParser.parseAll(text), sender: nil)
+        let entries = try context.fetch(FetchDescriptor<LedgerEntry>())
+
+        let calendar = Calendar.current
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 12)))
+        let summary = PeriodSummary(entries: entries, period: .month, interval: Period.month.interval(containing: now))
+
+        // 30 OMR over the 30 days outside December.
+        let stats = try #require(summary.averagePerBucket(in: entries, flow: .spent, now: now))
+        #expect(stats.periods == 2)
+        #expect(stats.value == 1_000)
+        #expect(summary.averagePerBucket(in: [], flow: .spent, now: now) == nil)
+    }
+
+    @Test func dateLessMessagesUseReceiptTimeAndStayDistinctAcrossDays() throws {
+        let text = "Dear Customer, Your a/c no 0319XXXXXXXX0015 has been debited for an amt of OMR 74.430 as payment towards bank muscat Credit Card No. 4204XXXXXXXX7985"
+        let monday = Date(timeIntervalSince1970: 1_800_000_000)
+        let tuesday = monday.addingTimeInterval(86_400)
+
+        let first = try #require(MessageParser.parse(text, receivedAt: monday))
+        let again = try #require(MessageParser.parse(text, receivedAt: monday.addingTimeInterval(60)))
+        let next = try #require(MessageParser.parse(text, receivedAt: tuesday))
+
+        #expect(first.date == monday)
+        #expect(first.fingerprint == again.fingerprint)
+        #expect(first.fingerprint != next.fingerprint)
+    }
+
+    @Test @MainActor func senderMatchIsNotReversedContainment() throws {
+        let container = try ModelContainer(
+            for: LedgerStore.schema,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        context.insert(TrustedSender(name: "BankMuscat"))
+        let importer = LedgerImporter(context: context)
+
+        #expect(importer.isAllowed(sender: "AD-BankMuscat-S"))
+        #expect(!importer.isAllowed(sender: "Bank"))
+        #expect(!importer.isAllowed(sender: "Other"))
+    }
+
+    @Test func modelCallReturnsOnTimeoutWithoutWaiting() async {
+        let start = ContinuousClock.now
+        let result: Int? = await ModelCall.run(timeout: .milliseconds(100)) {
+            try? await Task.sleep(for: .seconds(5))
+            return 1
+        }
+        #expect(result == nil)
+        #expect(ContinuousClock.now - start < .seconds(2))
+    }
+
+    @Test func modelCallReturnsFastResult() async {
+        let result = await ModelCall.run(timeout: .seconds(5)) { 42 }
+        #expect(result == 42)
+    }
+
     @Test func accountCredit() throws {
         let text = "OMR 1100.000 has been credited to your a/c 0319XXXXXXXX0015 on 29/11/2026 23:17:00. New Available Balance is OMR 1126.069."
         let message = try #require(MessageParser.parse(text))

@@ -8,8 +8,9 @@ import WidgetKit
 @MainActor
 enum WidgetSync {
     static func refresh(_ context: ModelContext) {
-        let entries = (try? context.fetch(FetchDescriptor<LedgerEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)]))) ?? []
-        let budgets = (try? context.fetch(FetchDescriptor<Budget>())) ?? []
+        // Keep the last snapshot if a fetch fails.
+        guard let entries = try? context.fetch(FetchDescriptor<LedgerEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)])),
+              let budgets = try? context.fetch(FetchDescriptor<Budget>()) else { return }
         snapshot(from: entries, budgetMinor: Budget.overallLimit(in: budgets)).save()
         WidgetCenter.shared.reloadAllTimelines()
     }

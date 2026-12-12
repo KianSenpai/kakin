@@ -74,20 +74,11 @@ nonisolated enum RoastWriter {
     }
 
     private static func generate(prompt: String) async -> String? {
-        await withTaskGroup(of: String?.self) { group in
-            group.addTask {
-                // Fresh session per attempt.
-                let session = LanguageModelSession(instructions: instructions)
-                let reply = try? await session.respond(to: prompt, generating: RoastCard.self, options: GenerationOptions(temperature: 0.8))
-                return reply?.content.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-            group.addTask {
-                try? await Task.sleep(for: timeout)
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
+        await ModelCall.run(timeout: timeout) {
+            // Fresh session per attempt.
+            let session = LanguageModelSession(instructions: instructions)
+            let reply = try? await session.respond(to: prompt, generating: RoastCard.self, options: GenerationOptions(temperature: 0.8))
+            return reply?.content.text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }
 
