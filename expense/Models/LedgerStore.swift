@@ -19,10 +19,19 @@ enum LedgerStore {
     static let demoKey = "demoMode"
 
     private static func open(_ name: String) -> ModelContainer {
+        let directory = URL.applicationSupportDirectory
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = directory.appending(path: name)
+        let configuration = ModelConfiguration(schema: schema, url: url)
+        if let container = try? ModelContainer(for: schema, configurations: configuration) { return container }
+
+        // Keep the unreadable store as a backup instead of crash-looping.
+        let stamp = Int(Date.now.timeIntervalSince1970)
+        for suffix in ["", "-wal", "-shm"] {
+            let file = URL(filePath: url.path + suffix)
+            try? FileManager.default.moveItem(at: file, to: URL(filePath: url.path + ".broken-\(stamp)" + suffix))
+        }
         do {
-            let directory = URL.applicationSupportDirectory
-            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let configuration = ModelConfiguration(schema: schema, url: directory.appending(path: name))
             return try ModelContainer(for: schema, configurations: configuration)
         } catch {
             fatalError("Could not open the expense store: \(error)")
@@ -111,8 +120,10 @@ struct ImportOutcome {
     var statementsAdded = 0
     var reminders: [PaymentReminder] = []
     var paidReminderIDs: [String] = []
+    var saveFailed = false
 
     var summary: String {
+        if saveFailed { return "Couldn't save. Nothing was recorded." }
         var parts: [String] = []
         if added > 0 || statementsAdded == 0 {
             parts.append(added == 1 ? "1 transaction added" : "\(added) transactions added")
@@ -159,7 +170,12 @@ struct LedgerImporter {
             }
             add(message, fingerprint: fingerprint, sender: sender, to: &outcome)
         }
-        try? context.save()
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            return ImportOutcome(saveFailed: true)
+        }
         return outcome
     }
 
@@ -251,9 +267,16 @@ struct LedgerImporter {
     }
 
     private func settleStatements(of card: BankAccount, paying amount: Int) -> [String] {
-        let open = card.statements.filter { $0.paidAt == nil && $0.minimumMinor <= amount }
-        for statement in open { statement.paidAt = .now }
-        return open.map(\.reminderID)
+        // Oldest first; each statement consumes its minimum.
+        var remaining = amount
+        var settled: [CardStatement] = []
+        for statement in card.statements.filter({ $0.paidAt == nil }).sorted(by: { $0.dueDate < $1.dueDate })
+        where statement.minimumMinor <= remaining {
+            remaining -= statement.minimumMinor
+            statement.paidAt = .now
+            settled.append(statement)
+        }
+        return settled.map(\.reminderID)
     }
 
     private func account(number: String, kind: AccountKind) -> BankAccount {

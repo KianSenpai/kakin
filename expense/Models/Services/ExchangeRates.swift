@@ -15,6 +15,11 @@ final class ExchangeRates {
         "SAR": "0.1025",
         "QAR": "0.1056",
         "BHD": "1.0226",
+        "KWD": "1.2500",
+        "CAD": "0.2800",
+        "AUD": "0.2500",
+        "EUR": "0.4400",
+        "GBP": "0.5000",
     ]
 
     private static let storageKey = "exchangeRates"

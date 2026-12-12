@@ -616,6 +616,7 @@ private struct CardsRow: View {
     }
 
     private func remove(_ account: BankAccount) {
+        PaymentNotifier.cancel(account.statements.map(\.reminderID))
         for entry in account.entries + account.incoming { context.delete(entry) }
         for statement in account.statements { context.delete(statement) }
         context.delete(account)

@@ -57,7 +57,7 @@ nonisolated enum MessageExtractor {
         var result: [ParsedMessage] = []
         for chunk in chunks {
             guard !Task.isCancelled else { break }
-            result += await extract(chunk)
+            result += await ModelCall.run(timeout: .seconds(20)) { await extract(chunk) } ?? []
         }
         return result
     }
@@ -95,6 +95,8 @@ nonisolated enum MessageExtractor {
 
             let account = item.accountNumber.trimmingCharacters(in: .whitespaces).uppercased()
             let merchant = item.merchant.trimmingCharacters(in: .whitespaces)
+            // Drop merchants the text doesn't contain.
+            let knownMerchant = chunk.localizedCaseInsensitiveContains(merchant) ? merchant : ""
             let kind = EntryKind(rawValue: item.kind) ?? .debit
             let balanceCurrency = item.balanceCurrency.trimmingCharacters(in: .whitespaces).uppercased()
 
@@ -102,9 +104,9 @@ nonisolated enum MessageExtractor {
                 kind: kind,
                 amountMinor: amount,
                 currency: currency,
-                accountNumber: account.isEmpty ? "UNKNOWN" : account,
+                accountNumber: account,
                 accountKind: item.isCard ? .card : .account,
-                merchant: merchant.isEmpty || kind != .debit ? nil : merchant,
+                merchant: knownMerchant.isEmpty || kind != .debit ? nil : knownMerchant,
                 date: MessageParser.parseDate(item.dateText) ?? Date(),
                 balanceMinor: verifiedNumber(item.balance, in: chunk).flatMap(Money.minor),
                 balanceCurrency: balanceCurrency.count == 3 ? balanceCurrency : nil,

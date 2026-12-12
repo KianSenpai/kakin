@@ -1,6 +1,6 @@
 # Copilot instructions
 
-SwiftUI + SwiftData iOS app (deployment target iOS 26.0, Swift 5 mode) that records expenses from bank SMS text. No third-party dependencies.
+SwiftUI + SwiftData iOS app (deployment target iOS 26.0, Swift 5 mode) that records expenses from bank SMS text. Third-party UI packages: BorderBeamKit and ThinkingOrbsKit; `SwiftPieces` is vendored.
 
 ## Build & test
 

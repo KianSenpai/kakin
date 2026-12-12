@@ -45,6 +45,7 @@ struct LogBankMessageIntent: AppIntent {
         }
 
         let outcome = LedgerImporter(context: context).importMessages(parsed, statements: statements, sender: sender)
+        if outcome.saveFailed { return .result(dialog: "Couldn't save that transaction. Try again.") }
         WidgetSync.refresh(context)
         PaymentNotifier.cancel(outcome.paidReminderIDs)
         await PaymentNotifier.schedule(outcome.reminders)

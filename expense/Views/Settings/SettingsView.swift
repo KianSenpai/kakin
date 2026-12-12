@@ -152,8 +152,14 @@ struct SettingsView: View {
             .confirmationDialog("Delete all \(entries.count) transactions?", isPresented: $confirmWipe, titleVisibility: .visible) {
                 Button("Delete all", role: .destructive) {
                     do {
+                        let reminderIDs = ((try? context.fetch(FetchDescriptor<CardStatement>())) ?? []).map(\.reminderID)
                         try context.delete(model: LedgerEntry.self)
+                        try context.delete(model: CardStatement.self)
+                        try context.save()
+                        PaymentNotifier.cancel(reminderIDs)
+                        WidgetSync.refresh(context)
                     } catch {
+                        context.rollback()
                         wipeFailed = true
                     }
                 }

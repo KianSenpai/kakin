@@ -51,9 +51,12 @@ nonisolated enum PaymentNotifier {
         for reminder in reminders {
             guard
                 let day = calendar.date(byAdding: .day, value: -1, to: reminder.dueDate),
-                let fireDate = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: day),
-                fireDate > .now
+                let dayBefore = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: day),
+                let dueMorning = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: reminder.dueDate)
             else { continue }
+            // Late statements still get a due-day reminder.
+            let fireDate = dayBefore > .now ? dayBefore : dueMorning
+            guard fireDate > .now else { continue }
 
             let content = UNMutableNotificationContent()
             content.title = "Pay your credit card tomorrow"

@@ -50,14 +50,15 @@ enum Insights {
         let elapsed = max(calendar.dateComponents([.day], from: interval.start, to: now).day ?? 0, 0) + 1
         let cutoff = calendar.date(byAdding: .day, value: elapsed, to: previousInterval.start) ?? previousInterval.end
         let previousSoFar = previous.spending.filter { $0.date < cutoff }.reduce(0) { $0 + $1.spendMinor }
-        if previousSoFar > 0, month.spentMinor > 0 {
-            let change = Double(month.spentMinor - previousSoFar) / Double(previousSoFar)
+        let spentSoFar = month.spending.filter { $0.date <= now }.reduce(0) { $0 + $1.spendMinor }
+        if previousSoFar > 0, spentSoFar > 0 {
+            let change = Double(spentSoFar - previousSoFar) / Double(previousSoFar)
             if abs(change) >= 0.1 {
                 let percent = Int((abs(change) * 100).rounded())
                 result.append(Insight(
                     id: "pace", tone: change > 0 ? .warning : .good, symbol: change > 0 ? "arrow.up.right" : "arrow.down.right",
                     title: "Spending is \(change > 0 ? "up" : "down") \(percent)% on last month",
-                    detail: "\(Money.format(month.spentMinor, currency: currency)) so far, against \(Money.format(previousSoFar, currency: currency)) at this point last month."
+                    detail: "\(Money.format(spentSoFar, currency: currency)) so far, against \(Money.format(previousSoFar, currency: currency)) at this point last month."
                 ))
             }
         }
