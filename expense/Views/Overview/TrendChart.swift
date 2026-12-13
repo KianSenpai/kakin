@@ -108,7 +108,7 @@ struct TrendChart: View {
         }
     }
 
-    private func legend(_ color: Color, _ text: String) -> some View {
+    private func legend(_ color: some ShapeStyle, _ text: String) -> some View {
         HStack(spacing: Spacing.xs) {
             Circle().fill(color).frame(width: 8, height: 8)
             Text(text)

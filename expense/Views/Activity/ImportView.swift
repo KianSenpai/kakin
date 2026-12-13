@@ -74,7 +74,7 @@ struct ImportView: View {
                     Section {
                         ForEach(statements) { statement in
                             HStack(spacing: 12) {
-                                GlyphTile(symbol: "calendar.badge.clock", tint: Theme.brand, size: 32)
+                                GlyphTile(symbol: "calendar.badge.clock", tint: .white, size: 32, brandFill: true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Card statement")
                                         .font(.subheadline.weight(.medium))
@@ -157,8 +157,9 @@ private struct ParsedRow: View {
         HStack(spacing: 12) {
             GlyphTile(
                 symbol: message.kind == .transfer ? "arrow.left.arrow.right" : message.kind == .credit ? "arrow.down.left" : (message.accountKind == .card ? "creditcard" : "arrow.up.right"),
-                tint: message.kind == .credit ? Theme.positive : Theme.brand,
-                size: 32
+                tint: message.kind == .credit ? Theme.positive : .white,
+                size: 32,
+                brandFill: message.kind != .credit
             )
             VStack(alignment: .leading, spacing: 2) {
                 Text(message.merchant.map(Merchant.prettyName) ?? (message.kind == .transfer ? "Transfer" : (message.kind == .credit ? "Deposit" : "Account debit")))

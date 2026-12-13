@@ -72,8 +72,8 @@ struct CategoryEditor: View {
     ]
 
     static let colors = [
-        "FF3B30", "FF7A00", "FFD400", "00B86B", "00B8FF", "2547FF",
-        "8A3FFC", "FF5FB0", "8B5A2B", "5C5C61", "A1A1A6", "000000",
+        "FF3B4E", "FF6B2C", "FFC400", "A3E635", "22C55E", "00BFA6",
+        "00C2E0", "2F7BFF", "8B2CF5", "D946EF", "FF3D8B", "8E8E93",
     ]
 
     var body: some View {

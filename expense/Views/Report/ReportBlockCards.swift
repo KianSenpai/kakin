@@ -60,7 +60,7 @@ struct HeadlineCard: View {
         .padding(Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            LinearGradient(colors: [Theme.brandDeep, Theme.brandDeeper], startPoint: .topLeading, endPoint: .bottomTrailing),
+            BrandGradient(start: .topLeading, end: .bottomTrailing),
             in: .rect(cornerRadius: Radius.card, style: .continuous)
         )
         .softShadow(radius: printing ? 0 : 18, y: printing ? 0 : 8)
@@ -173,7 +173,7 @@ struct TrendCard: View {
                     x: .value("Date", point.date, unit: unit),
                     y: .value("Spent", Money.double(point.amountMinor) * progress)
                 )
-                .foregroundStyle(point.date == report.chart.peakDate ? Theme.brand : Theme.brand.opacity(0.35))
+                .foregroundStyle(point.date == report.chart.peakDate ? AnyShapeStyle(Theme.brand) : AnyShapeStyle(Theme.brand.opacity(0.35)))
                 .clipShape(.rect(cornerRadius: Radius.xxs, style: .continuous))
                 .accessibilityLabel(point.label)
                 .accessibilityValue(point.amountText)
@@ -281,7 +281,7 @@ struct SellersCard: View {
 
     var body: some View {
         SummaryCard("Top sellers") {
-            ShareList(shares: report.chart.sellers, color: { _ in Theme.brand }) { purchases($0.count) }
+            ShareList(shares: report.chart.sellers, color: { Theme.chart($0) }) { purchases($0.count) }
         }
     }
 }

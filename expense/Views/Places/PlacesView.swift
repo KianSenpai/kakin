@@ -50,6 +50,7 @@ struct PlacesView: View {
         .scrollIndicators(.hidden)
         .background(Theme.background)
         .overlay {
+            Group {
             if merchants.isEmpty {
                 ContentUnavailableView(
                     "No places yet",
@@ -59,7 +60,10 @@ struct PlacesView: View {
             } else if places.isEmpty {
                 ContentUnavailableView.search(text: search)
             }
+            }
+            .transition(.opacity)
         }
+        .motion(Motion.fade, value: places.isEmpty)
         .appSheet(item: $selected) { merchant in
             AppSheetScaffold { PlaceDetailView(merchant: merchant) }
         }
@@ -93,7 +97,7 @@ struct PlacesView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .accessibilityHint("Opens place details")
             .heroSource(id: merchant.persistentModelID, in: hero)
             CategoryMenu(merchant: merchant, categories: categories)

@@ -66,12 +66,12 @@ enum LedgerStore {
         ("Food", "fork.knife", "E2733D"),
         ("Groceries", "cart", "5E9E4A"),
         ("Taxi", "car", "E0A526"),
-        ("Rent", "house", "6A5ACD"),
+        ("Rent", "house", "00BFA6"),
         ("Bills", "bolt", "3A86C8"),
         ("Shopping", "bag", "C2497F"),
         ("Health", "cross.case", "D64545"),
-        ("Fun", "popcorn", "8C6BC0"),
-        ("Transfer", "arrow.left.arrow.right", "5F7480"),
+        ("Fun", "popcorn", "A3E635"),
+        ("Transfer", "arrow.left.arrow.right", "00C2E0"),
         ("Other", "ellipsis", "8E8E93"),
     ]
 

@@ -4,11 +4,80 @@
 import SwiftUI
 import UIKit
 
+/// One brand colour, resolved per tab.
+nonisolated enum BrandPage: Int {
+    case overview, activity, plan, settings
+
+    var light: UInt32 {
+        switch self {
+        case .overview: 0x8B2CF5
+        case .activity: 0x2F6BFF
+        case .plan: 0x0A9F5B
+        case .settings: 0xFF4F3D
+        }
+    }
+
+    var dark: UInt32 {
+        switch self {
+        case .overview: 0xB98BFF
+        case .activity: 0x7FA6FF
+        case .plan: 0x3DDC8E
+        case .settings: 0xFF8A7A
+        }
+    }
+
+    var deeper: UInt32 {
+        switch self {
+        case .overview: 0x5B12B8
+        case .activity: 0x1743C7
+        case .plan: 0x06683A
+        case .settings: 0xC02A1B
+        }
+    }
+}
+
+private nonisolated struct BrandPageKey: EnvironmentKey {
+    static let defaultValue = BrandPage.overview
+}
+
+extension EnvironmentValues {
+    nonisolated var brandPage: BrandPage {
+        get { self[BrandPageKey.self] }
+        set { self[BrandPageKey.self] = newValue }
+    }
+}
+
+nonisolated struct BrandStyle: ShapeStyle {
+    var deep = false
+    var deeper = false
+
+    nonisolated func resolve(in environment: EnvironmentValues) -> Color {
+        let page = environment.brandPage
+        if deeper { return Color(uiColor: UIColor(rgb: page.deeper)) }
+        if deep { return Color(uiColor: UIColor(rgb: page.light)) }
+        return Color(uiColor: UIColor(rgb: environment.colorScheme == .dark ? page.dark : page.light))
+    }
+}
+
+nonisolated struct BrandGradient: ShapeStyle {
+    var start: UnitPoint
+    var end: UnitPoint
+
+    nonisolated func resolve(in environment: EnvironmentValues) -> LinearGradient {
+        let page = environment.brandPage
+        return LinearGradient(
+            colors: [Color(uiColor: UIColor(rgb: page.light)), Color(uiColor: UIColor(rgb: page.deeper))],
+            startPoint: start,
+            endPoint: end
+        )
+    }
+}
+
 enum Theme {
-    static let brand = Color.dynamic(light: 0x2B44FF, dark: 0x7B8CFF)
+    static let brand = BrandStyle()
     static let onBrand = Color.dynamic(light: 0xFFFFFF, dark: 0x101114)
-    static let brandDeep = Color(rgb: 0x2B44FF)
-    static let brandDeeper = Color(rgb: 0x1A2FB8)
+    static let brandDeep = BrandStyle(deep: true)
+    static let brandDeeper = BrandStyle(deeper: true)
     static let surface = Color.dynamic(light: 0xFFFFFF, dark: 0x1C1D20)
     static let accent = Color(rgb: 0xFFD60A)
     static let blue = Color(rgb: 0x3D7BFF)

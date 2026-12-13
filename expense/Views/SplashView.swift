@@ -14,7 +14,7 @@ struct SplashView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Theme.brandDeep, Theme.brandDeeper], startPoint: .top, endPoint: .bottom)
+            Rectangle().fill(BrandGradient(start: .top, end: .bottom))
                 .ignoresSafeArea()
 
             VStack(spacing: Spacing.xxl) {

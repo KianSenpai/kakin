@@ -30,7 +30,7 @@ struct GoalEditor: View {
 
     @State private var name = ""
     @State private var symbol = "target"
-    @State private var colorHex = "4F80EB"
+    @State private var colorHex = "2F7BFF"
     @State private var target = ""
     @State private var saved = ""
     @State private var addition = ""
@@ -41,7 +41,7 @@ struct GoalEditor: View {
         "target", "house", "airplane", "graduationcap", "car", "gift", "laptopcomputer", "cross.case",
         "bag", "banknote", "figure.2.and.child.holdinghands", "heart",
     ]
-    private static let colors = ["4F80EB", "F2DC5D", "E0599B", "72EB8A", "D3DAE5", "FF7A00"]
+    private static let colors = ["2F7BFF", "FFC400", "FF3D8B", "22C55E", "00C2E0", "FF6B2C", "8B2CF5", "A3E635", "FF3B4E", "00BFA6", "D946EF", "8E8E93"]
 
     var body: some View {
         AppSheetScaffold(dirty: isDirty, action: SheetAction(title: "Save", isDisabled: !isValid, perform: save)) {
@@ -312,7 +312,7 @@ struct RecurringEditor: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
                         ForEach(Self.symbols, id: \.self) { item in
                             Button { symbol = item } label: {
-                                GlyphTile(symbol: item, tint: item == symbol ? Theme.brand : .secondary, size: 40, shape: .rounded)
+                                GlyphTile(symbol: item, tint: item == symbol ? .white : .secondary, size: 40, shape: .rounded, brandFill: item == symbol)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(item)

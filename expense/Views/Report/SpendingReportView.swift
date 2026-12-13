@@ -112,7 +112,7 @@ private struct ReportPeriodPicker: View {
                         .background(Theme.brand, in: .capsule)
                         .foregroundStyle(Theme.onBrand)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.waveSpace)) } action: { button = $0 }
             }
             .padding(.horizontal, 20)

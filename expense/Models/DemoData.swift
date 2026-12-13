@@ -112,9 +112,9 @@ enum DemoData {
         let categories = (try? context.fetch(FetchDescriptor<SpendCategory>())) ?? []
         let calendar = Calendar.current
         func months(_ count: Int) -> Date? { calendar.date(byAdding: .month, value: count, to: now) }
-        context.insert(SavingsGoal(name: "House deposit", symbol: "house", colorHex: "4F80EB", targetMinor: 5_000_000, savedMinor: 1_850_000, deadline: months(10), createdAt: months(-2) ?? now))
-        context.insert(SavingsGoal(name: "Trip to Japan", symbol: "airplane", colorHex: "F2DC5D", targetMinor: 1_200_000, savedMinor: 780_000, deadline: months(5), createdAt: months(-7) ?? now))
-        context.insert(SavingsGoal(name: "Master's course", symbol: "graduationcap", colorHex: "E0599B", targetMinor: 2_500_000, savedMinor: 300_000, deadline: months(8), createdAt: months(-4) ?? now))
+        context.insert(SavingsGoal(name: "House deposit", symbol: "house", colorHex: "2F7BFF", targetMinor: 5_000_000, savedMinor: 1_850_000, deadline: months(10), createdAt: months(-2) ?? now))
+        context.insert(SavingsGoal(name: "Trip to Japan", symbol: "airplane", colorHex: "FFC400", targetMinor: 1_200_000, savedMinor: 780_000, deadline: months(5), createdAt: months(-7) ?? now))
+        context.insert(SavingsGoal(name: "Master's course", symbol: "graduationcap", colorHex: "FF3D8B", targetMinor: 2_500_000, savedMinor: 300_000, deadline: months(8), createdAt: months(-4) ?? now))
         context.insert(Budget(limitMinor: 400_000, category: nil))
         for (name, limit) in [("Food", 60_000), ("Groceries", 90_000), ("Taxi", 25_000)] {
             if let category = categories.first(where: { $0.name == name }) {

@@ -36,6 +36,8 @@ struct ContentView: View {
         }
         .preferredColorScheme((AppearanceMode(rawValue: appearanceRaw) ?? .system).colorScheme)
         .tint(Theme.brand)
+        .environment(\.brandPage, BrandPage(rawValue: selection) ?? .overview)
+        .motion(Motion.fade, value: selection)
         .motionPolicy()
         .selectionHaptic(selection)
         .fullScreenCover(isPresented: Binding(get: { !didOnboard }, set: { didOnboard = !$0 })) {

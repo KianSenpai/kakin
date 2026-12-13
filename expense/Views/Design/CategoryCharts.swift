@@ -33,7 +33,7 @@ struct CategoryShareCard: View {
                             .contentShape(.rect)
                     }
                     .heroSource(id: slice.id, in: hero)
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
                 }
             }
         }
@@ -165,7 +165,7 @@ struct CategoryBreakdownView: View {
                             } label: {
                                 row(store, total: total, barColor: index < 5 ? shade(index) : Theme.muted.opacity(0.4))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.pressable)
                         }
                     }
                 }

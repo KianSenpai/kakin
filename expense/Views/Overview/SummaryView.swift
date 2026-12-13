@@ -189,7 +189,7 @@ struct SummaryView: View {
 
     private var emptyLedger: some View {
         VStack(spacing: Spacing.lg) {
-            GlyphTile(symbol: "text.bubble.fill", tint: Theme.brand, size: 84, shape: .rounded)
+            GlyphTile(symbol: "text.bubble.fill", tint: .white, size: 84, shape: .rounded, brandFill: true)
             Text("No transactions yet")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(Theme.ink)

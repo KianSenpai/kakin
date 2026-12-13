@@ -50,7 +50,7 @@ struct CardsRow: View {
                         } label: {
                             AccountCardView(account: account, spentMinor: spent(on: account), paidMinor: paid(on: account), currency: summary.currency, style: index, masked: masked)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
                         .contextMenu {
                             Button("Nickname", systemImage: "pencil") {
                                 nickname = account.nickname ?? ""

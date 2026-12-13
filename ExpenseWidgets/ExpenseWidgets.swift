@@ -58,7 +58,7 @@ extension Color {
     }
 }
 
-private let brand = Color(widgetHex: "2B44FF")
+private let brand = Color(widgetHex: "8B2CF5")
 private let mint = Color(widgetHex: "3DEB9B")
 private let pink = Color(widgetHex: "FF3D8B")
 

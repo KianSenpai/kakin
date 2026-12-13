@@ -65,13 +65,13 @@ struct ActivityView: View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 if kind != .all {
-                    pill(kind.rawValue, tint: Theme.brand) { kind = .all }
+                    pill(kind.rawValue, tint: AnyShapeStyle(Theme.brand)) { kind = .all }
                 }
                 if let category {
-                    pill(category.name, tint: category.color) { self.category = nil }
+                    pill(category.name, tint: AnyShapeStyle(category.color)) { self.category = nil }
                 }
                 if let account {
-                    pill(account.displayName, tint: Theme.brand) { self.account = nil }
+                    pill(account.displayName, tint: AnyShapeStyle(Theme.brand)) { self.account = nil }
                 }
             }
             .padding(.horizontal)
@@ -81,7 +81,7 @@ struct ActivityView: View {
         .listRowBackground(Color.clear)
     }
 
-    private func pill(_ title: String, tint: Color, remove: @escaping () -> Void) -> some View {
+    private func pill(_ title: String, tint: AnyShapeStyle, remove: @escaping () -> Void) -> some View {
         Button {
             motion.perform(Motion.snappy) { remove() }
         } label: {
@@ -113,10 +113,10 @@ struct ActivityView: View {
             .onScrollGeometryChange(for: Bool.self) { geo in
                 geo.contentOffset.y + geo.contentInsets.top < -50
             } action: { _, pulled in
-                if pulled { searchVisible = true; searchFocused = true }
+                if pulled { motion.perform { searchVisible = true }; searchFocused = true }
             }
             .onChange(of: searchFocused) { _, focused in
-                if !focused && searchBinding.wrappedValue.isEmpty { searchVisible = false }
+                if !focused && searchBinding.wrappedValue.isEmpty { motion.perform { searchVisible = false } }
             }
             .navigationTitle("Activity")
             .navigationBarTitleDisplayMode(.inline)
@@ -196,7 +196,7 @@ struct ActivityView: View {
         .glassEffect(.regular.interactive(), in: .capsule)
         .padding(.horizontal)
         .padding(.bottom, Spacing.xs)
-        .transition(.opacity)
+        .transition(motion.slide(.top))
     }
 
     private var modePicker: some View {
@@ -242,6 +242,7 @@ struct ActivityView: View {
             }
         }
         .overlay {
+            Group {
             if entries.isEmpty {
                 ContentUnavailableView {
                     Label("No transactions", systemImage: "list.bullet.rectangle")
@@ -261,7 +262,10 @@ struct ActivityView: View {
                     ContentUnavailableView.search(text: transactionSearch)
                 }
             }
+            }
+            .transition(.opacity)
         }
+        .motion(Motion.fade, value: sections.isEmpty)
         .themedList()
         .confirmationDialog(
             "Delete this transaction?",

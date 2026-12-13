@@ -4,14 +4,14 @@ Direction: **Pop Evolved** (expressive, rounded, cat-led).
 
 ## Rule
 
-Each screen uses indigo plus **one** accent. The cat and category colors are exempt.
+Each screen uses violet plus **one** accent. The cat and category colors are exempt.
 
 ## Color (`Theme`, `AppColor`)
 
 | Role | Token | Light | Dark |
 |---|---|---|---|
-| Brand | `Theme.brand` | `#2B44FF` | `#7B8CFF` |
-| Brand deep | `Theme.brandDeep` / `brandDeeper` | `#2B44FF` / `#1A2FB8` | same |
+| Brand (per tab, `BrandPage`) | `Theme.brand` | Overview `#8B2CF5`, Activity `#2F6BFF`, Plan `#0A9F5B`, Settings `#FF4F3D` | `#B98BFF`, `#7FA6FF`, `#3DDC8E`, `#FF8A7A` |
+| Brand deep | `Theme.brandDeep` / `brandDeeper` | per-tab base / deeper | same |
 | Accent yellow | `Theme.accent` | `#FFD60A` | same |
 | Positive mint | `Theme.mint` | `#3DEB9B` | same |
 | Alert pink | `Theme.pink` | `#FF3D8B` | same |

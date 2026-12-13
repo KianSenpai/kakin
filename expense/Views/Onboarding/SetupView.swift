@@ -159,7 +159,7 @@ struct ShortcutSetupView: View {
                     .font(.headline)
                     .foregroundStyle(connected ? .white : Theme.muted)
                     .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(connected ? Theme.brandDeep : Theme.fill, in: .rect(cornerRadius: Radius.sm, style: .continuous))
+                    .background(connected ? AnyShapeStyle(Theme.brandDeep) : AnyShapeStyle(Theme.fill), in: .rect(cornerRadius: Radius.sm, style: .continuous))
             }
             .buttonStyle(.plain)
             .disabled(!connected)
@@ -211,7 +211,7 @@ struct NotificationSetupView: View {
                 }
 
                 HStack(alignment: .top, spacing: 12) {
-                    GlyphTile(symbol: "mappin.and.ellipse", tint: .white, size: 40, shape: .rounded, filled: Theme.brandDeep)
+                    GlyphTile(symbol: "mappin.and.ellipse", tint: .white, size: 40, shape: .rounded, brandFill: true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("New place: Royal Food Court LLC")
                             .font(.subheadline.weight(.semibold))

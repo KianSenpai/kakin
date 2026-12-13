@@ -35,7 +35,7 @@ private struct ReminderBanner: View {
         HStack(spacing: 12) {
             Image(systemName: days < 0 ? "exclamationmark.circle.fill" : "calendar.badge.clock")
                 .font(.title3)
-                .foregroundStyle(days < 0 ? Color.red : Theme.brand)
+                .foregroundStyle(days < 0 ? AnyShapeStyle(Color.red) : AnyShapeStyle(Theme.brand))
                 .contentTransition(.symbolEffect(.replace))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Pay \(Money.format(statement.minimumMinor, currency: statement.currency)) \(whenText(days))")

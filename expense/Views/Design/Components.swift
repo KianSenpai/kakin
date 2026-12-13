@@ -18,8 +18,8 @@ extension Color {
 
 extension SpendCategory {
     var popHex: String {
-        let pop = ["E2733D": "FF6B2C", "5E9E4A": "22C55E", "E0A526": "FFC400", "6A5ACD": "7B5CFF", "3A86C8": "2F7BFF",
-                   "C2497F": "FF3D8B", "D64545": "FF3B4E", "8C6BC0": "B45CFF", "5F7480": "5B6B8C"]
+        let pop = ["E2733D": "FF6B2C", "5E9E4A": "22C55E", "E0A526": "FFC400", "6A5ACD": "00BFA6", "3A86C8": "2F7BFF",
+                   "C2497F": "FF3D8B", "D64545": "FF3B4E", "8C6BC0": "A3E635", "5F7480": "00C2E0"]
         return pop[colorHex.uppercased()] ?? colorHex
     }
 
@@ -36,10 +36,13 @@ struct GlyphTile: View {
     var size: CGFloat = 40
     var shape: GlyphShape = .circle
     var filled: Color? = nil
+    var brandFill = false
+    var brandGlyph = false
 
     var body: some View {
-        let fill = filled ?? tint
-        let glyph = filled != nil ? tint : (tint.isLight ? Color.black : Color.white)
+        let fill = brandFill ? AnyShapeStyle(Theme.brandDeep) : AnyShapeStyle(filled ?? tint)
+        let glyph = brandGlyph ? AnyShapeStyle(Theme.brand)
+            : (filled != nil || brandFill ? AnyShapeStyle(tint) : AnyShapeStyle(tint.isLight ? Color.black : Color.white))
         Image(systemName: symbol)
             .font(.system(size: size * 0.42, weight: .semibold))
             .foregroundStyle(glyph)
@@ -80,7 +83,7 @@ struct EntryGlyph: View {
         if entry.kind == .credit {
             GlyphTile(symbol: "arrow.down.left", tint: filled == nil ? Theme.positiveDeep : Theme.positive, size: size, filled: filled)
         } else if entry.kind == .transfer {
-            GlyphTile(symbol: "arrow.left.arrow.right", tint: filled == nil ? Theme.brandDeep : Theme.brand, size: size, filled: filled)
+            GlyphTile(symbol: "arrow.left.arrow.right", tint: .white, size: size, filled: filled, brandFill: filled == nil, brandGlyph: filled != nil)
         } else {
             CategoryGlyph(category: entry.category, size: size, filled: filled)
         }
