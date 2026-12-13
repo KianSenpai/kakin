@@ -116,12 +116,14 @@ nonisolated enum RoastWriter {
         let modelReady = AIEngine.isAvailable
         debug("angle=\(facts.angle) mood=\(mood.rawValue) modelAvailable=\(modelReady) availability=\(AIEngine.availability)")
         debug("prompt:\n\(prompt)")
-        for attempt in 1...2 where modelReady {
+        var hint = ""
+        for attempt in 1...3 where modelReady {
             guard !Task.isCancelled else { debug("cancelled"); break }
-            guard let text = await generate(prompt: prompt) else { debug("attempt \(attempt): no output (timeout or model error)"); break }
+            guard let text = await generate(prompt: prompt + hint, temperature: attempt == 1 ? 0.6 : 0.3) else { debug("attempt \(attempt): no output (timeout or model error)"); break }
             let failures = validate(text, facts: facts, universe: universe)
             debug("attempt \(attempt) output: \"\(text)\" failures=\(failures)")
             if failures.isEmpty { return RoastResult(text: text, angle: facts.angle, usedModel: true) }
+            hint = retryHint(failures, facts: facts)
             log.notice("attempt \(attempt) rejected: \(failures.joined(separator: ","), privacy: .public)")
         }
         let text = fallback(for: facts)
@@ -129,12 +131,26 @@ nonisolated enum RoastWriter {
         return RoastResult(text: text, angle: facts.angle, usedModel: false)
     }
 
-    private static func generate(prompt: String) async -> String? {
+    // Tells the model exactly what the rejected attempt got wrong.
+    private static func retryHint(_ failures: [String], facts: RoastFacts) -> String {
+        let numbers = facts.numericTokens().sorted().joined(separator: ", ")
+        var lines = ["", "", "YOUR PREVIOUS ANSWER WAS REJECTED. Fix it:"]
+        if failures.contains("numbers") || failures.contains("entities") {
+            lines.append("- Remove every number and name that is not in FACTS. The style sample's values are wrong here. Allowed numbers: \(numbers).")
+        }
+        if failures.contains("unquoted") { lines.append("- Quote at least one value from FACTS exactly as written.") }
+        if failures.contains("words") { lines.append("- Keep it under \(maxWords) words.") }
+        if failures.contains("symbols") { lines.append("- No exclamation marks, hashtags or emoji.") }
+        if failures.contains("keys") { lines.append("- Do not write the FACTS field names.") }
+        return lines.joined(separator: "\n")
+    }
+
+    private static func generate(prompt: String, temperature: Double) async -> String? {
         await ModelCall.run(timeout: timeout) {
             // Fresh session per attempt.
             let session = LanguageModelSession(instructions: instructions)
             do {
-                let reply = try await session.respond(to: prompt, generating: RoastCard.self, options: GenerationOptions(temperature: 0.8))
+                let reply = try await session.respond(to: prompt, generating: RoastCard.self, options: GenerationOptions(temperature: temperature))
                 return reply.content.text.trimmingCharacters(in: .whitespacesAndNewlines)
             } catch {
                 debug("model error: \(error)")

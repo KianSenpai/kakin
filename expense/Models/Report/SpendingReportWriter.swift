@@ -102,7 +102,7 @@ nonisolated enum SpendingReportWriter {
 
         let prompt = prompt(for: report, header: header)
         guard prompt.count <= maxPromptCharacters,
-              let generated = await generate(prompt: prompt, options: GenerationOptions(sampling: .greedy))
+              let generated = await generate(prompt: prompt, options: GenerationOptions(samplingMode: .greedy))
         else { return fallback }
 
         var result = check(generated, report: report, header: header, fallback: fallback)
@@ -268,7 +268,7 @@ nonisolated enum SpendingReportWriter {
     }
 }
 
-extension ReportPayload {
+nonisolated extension ReportPayload {
     // Shrinks payload for tight prompt budgets.
     func trimmed(_ level: Int) -> ReportPayload {
         var copy = self

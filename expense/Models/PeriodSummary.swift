@@ -4,7 +4,7 @@
 import Foundation
 import SwiftData
 
-enum Period: String, CaseIterable, Identifiable {
+nonisolated enum Period: String, CaseIterable, Identifiable {
     case day, week, month, year
 
     var id: Self { self }

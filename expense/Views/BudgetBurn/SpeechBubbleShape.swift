@@ -4,7 +4,7 @@
 import SwiftUI
 
 // Rounded body with a curved tail below. Tail base is 50 pt, tip 24 pt below the body.
-struct SpeechBubbleShape: Shape {
+nonisolated struct SpeechBubbleShape: Shape {
     static let tailHeight: CGFloat = 24
     static let tailBase: CGFloat = 50
     static let radius: CGFloat = 28

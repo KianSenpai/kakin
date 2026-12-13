@@ -14,7 +14,7 @@ nonisolated enum TypingSchedule {
         let base = 1 / cps
         var times: [TimeInterval] = []
         var t = firstDelay
-        for (i, ch) in chars.enumerated() {
+        for i in chars.indices {
             if i > 0 { t += base * (1 + (rng.unit() * 2 - 1) * 0.25) }
             times.append(t)
             t += pause(after: i, in: chars, sleepy: sleepy)

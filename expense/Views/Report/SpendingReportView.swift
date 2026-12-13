@@ -75,7 +75,7 @@ private struct ReportPeriodPicker: View {
         style.cornerRadius = SpendingReportFlow.drawerRadius
         return style
     }
-    private static let waveSpace = "reportWave"
+    private nonisolated static let waveSpace = "reportWave"
     private let calendar = Calendar.autoupdatingCurrent
 
     var body: some View {

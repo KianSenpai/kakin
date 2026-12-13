@@ -7,7 +7,7 @@ import Observation
 @Observable
 final class ExchangeRates {
     static let shared = ExchangeRates()
-    static let home = "OMR"
+    nonisolated static let home = "OMR"
 
     static let defaults: [String: String] = [
         "USD": "0.3845",
@@ -57,7 +57,7 @@ final class ExchangeRates {
 extension LedgerEntry {
     var isForeign: Bool { currency != ExchangeRates.home }
 
-    var homeMinor: Int {
+    @MainActor var homeMinor: Int {
         ExchangeRates.shared.toHome(amountMinor, from: currency) ?? 0
     }
 
@@ -65,9 +65,9 @@ extension LedgerEntry {
 
     var affectsSpending: Bool { kind == .debit || isRefund }
 
-    var spendMinor: Int { kind == .debit ? homeMinor : (isRefund ? -homeMinor : 0) }
+    @MainActor var spendMinor: Int { kind == .debit ? homeMinor : (isRefund ? -homeMinor : 0) }
 
-    var homeAmountText: String? {
+    @MainActor var homeAmountText: String? {
         guard isForeign, let converted = ExchangeRates.shared.toHome(amountMinor, from: currency) else { return nil }
         return "≈ " + Money.format(converted, currency: ExchangeRates.home)
     }

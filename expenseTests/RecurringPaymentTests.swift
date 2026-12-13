@@ -36,7 +36,7 @@ struct RecurringPaymentTests {
         #expect(payment.dueDates(in: month(2026, 6), calendar: calendar).count >= 4)
     }
 
-    @Test func matchingDebitSettlesCommitment() {
+    @Test @MainActor func matchingDebitSettlesCommitment() {
         let payment = rent(from: date(2026, 6, 1))
         let open = RecurringPayment.commitments([payment], entries: [], interval: month(2026, 6))
         #expect(open.count == 1)
@@ -44,7 +44,7 @@ struct RecurringPaymentTests {
         #expect(paid.isEmpty)
     }
 
-    @Test func pausedPaymentCommitsNothing() {
+    @Test @MainActor func pausedPaymentCommitsNothing() {
         let payment = rent(from: date(2026, 6, 1))
         payment.isActive = false
         #expect(RecurringPayment.commitments([payment], entries: [], interval: month(2026, 6)).isEmpty)

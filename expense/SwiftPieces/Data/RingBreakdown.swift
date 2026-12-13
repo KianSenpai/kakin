@@ -434,7 +434,7 @@ public struct RingBreakdown<Format: FormatStyle>: View where Format.FormatInput 
             }
     }
 
-    private struct RingSlice: Shape {
+    private nonisolated struct RingSlice: Shape {
         var start: Angle
         var end: Angle
         var thickness: CGFloat

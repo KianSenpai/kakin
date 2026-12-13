@@ -81,14 +81,14 @@ nonisolated enum ReportInsights {
     }
 }
 
-extension Array where Element == ReportInsight {
+nonisolated extension Array where Element == ReportInsight {
     var patterns: [ReportInsight] { filter { $0.section == .pattern } }
     var attention: [ReportInsight] { filter { $0.section == .attention } }
 }
 
 // Guards user-facing strings against leaked data.
 nonisolated enum UIStringValidator {
-    private static let absence = /(?i)no other|nothing else|none recorded/
+    private nonisolated(unsafe) static let absence = /(?i)no other|nothing else|none recorded/
 
     static func isClean(_ text: String, names: [String] = [], allowedNumbers: Set<String>? = nil) -> Bool {
         var visible = text

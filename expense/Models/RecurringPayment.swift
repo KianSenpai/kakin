@@ -45,7 +45,7 @@ final class RecurringPayment {
 
     var frequency: RecurrenceFrequency { RecurrenceFrequency(rawValue: frequencyRaw) ?? .monthly }
 
-    var homeMinor: Int { ExchangeRates.shared.toHome(amountMinor, from: currency) ?? 0 }
+    @MainActor var homeMinor: Int { ExchangeRates.shared.toHome(amountMinor, from: currency) ?? 0 }
 
     /// Due dates inside `interval`. Counting from the start date avoids day-of-month drift (31st).
     func dueDates(in interval: DateInterval, calendar: Calendar = .current) -> [Date] {
@@ -68,7 +68,7 @@ final class RecurringPayment {
 }
 
 /// A due payment that no bank message has settled yet.
-struct Commitment: Identifiable {
+nonisolated struct Commitment: Identifiable {
     let payment: RecurringPayment
     let due: Date
     let homeMinor: Int
@@ -77,7 +77,7 @@ struct Commitment: Identifiable {
 
 extension RecurringPayment {
     /// Unsettled due dates in `interval`. A matching debit (same amount and currency, near or after the due date) settles one.
-    static func commitments(_ payments: [RecurringPayment], entries: [LedgerEntry], interval: DateInterval) -> [Commitment] {
+    @MainActor static func commitments(_ payments: [RecurringPayment], entries: [LedgerEntry], interval: DateInterval) -> [Commitment] {
         var unclaimed = entries.filter { $0.kind == .debit && $0.date >= interval.start.addingTimeInterval(-3 * 86_400) && $0.date < interval.end }
         var result: [Commitment] = []
         for payment in payments {

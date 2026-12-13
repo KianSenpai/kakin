@@ -28,7 +28,7 @@ struct TypewriterText: View {
                     : min(max(1 - (elapsed - end - caretDelay) / caretFade, 0), 1)
                 let talking = typing && count > 0 && elapsed - schedule[count - 1] < 0.12
 
-                (Text(String(text.prefix(count))) + Text("\u{258F}").foregroundColor(tint.opacity(caret)))
+                Text("\(Text(String(text.prefix(count))))\(Text("\u{258F}").foregroundColor(tint.opacity(caret)))")
                     .onChange(of: talking, initial: true) { _, now in onTalking(now) }
                     .onChange(of: typing, initial: true) { _, now in if !now { onFinished() } }
             }

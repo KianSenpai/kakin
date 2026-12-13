@@ -4,7 +4,7 @@
 import SwiftUI
 
 extension Color {
-    init(hex: String) {
+    nonisolated init(hex: String) {
         let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
         var value: UInt64 = 0
         Scanner(string: cleaned).scanHexInt64(&value)
