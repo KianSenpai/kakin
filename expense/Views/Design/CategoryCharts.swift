@@ -72,7 +72,7 @@ struct CategoryShareCard: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(Theme.muted)
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, Spacing.sm)
         .overlay(alignment: .bottom) { HairlineDivider() }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
@@ -154,7 +154,7 @@ struct CategoryBreakdownView: View {
                 }
 
                 SummaryCard(stores.count == 1 ? "1 store" : "\(stores.count) stores") {
-                    VStack(spacing: 18) {
+                    VStack(spacing: Spacing.lg) {
                         ForEach(Array(stores.enumerated()), id: \.element.id) { index, store in
                             NavigationLink {
                                 if let merchant = store.merchant {
@@ -196,15 +196,8 @@ struct CategoryBreakdownView: View {
                     .monospacedDigit()
                     .foregroundStyle(Theme.ink)
             }
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.fill)
-                    Capsule().fill(barColor)
-                        .frame(width: max(proxy.size.width * fraction, 6))
-                }
-            }
-            .frame(height: 6)
-            .accessibilityHidden(true)
+            FractionBar(fraction: fraction, fill: barColor, track: Theme.fill, height: 6, minFill: 6)
+                .accessibilityHidden(true)
             Text("\(percentText(store.totalMinor, of: total)) of \(name) · \(count) \(count == 1 ? "purchase" : "purchases")")
                 .font(.caption)
                 .foregroundStyle(Theme.muted)

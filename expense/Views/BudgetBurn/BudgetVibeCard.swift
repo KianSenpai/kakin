@@ -93,10 +93,10 @@ struct VibeMetrics: Equatable {
 extension BudgetState {
     var vibeTint: Color {
         switch self {
-        case .calm: Color(rgb: 0x16A34A)
-        case .alert: Color(rgb: 0xD97706)
-        case .danger: Color(rgb: 0xEA580C)
-        case .lifeSupport: Color(rgb: 0xE11D48)
+        case .calm: Theme.vibeCalm
+        case .alert: Theme.vibeAlert
+        case .danger: Theme.vibeDanger
+        case .lifeSupport: Theme.vibeLifeSupport
         }
     }
 }

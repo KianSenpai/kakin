@@ -80,7 +80,7 @@ struct CategoryEditor: View {
         AppSheetScaffold(dirty: isDirty, action: SheetAction(title: "Save", isDisabled: name.trimmingCharacters(in: .whitespaces).isEmpty, perform: save)) {
             Form {
                 Section {
-                    HStack(spacing: 14) {
+                    HStack(spacing: Spacing.md) {
                         GlyphTile(symbol: symbol, tint: Color(hex: colorHex), size: 44)
                         TextField("Name", text: $name)
                             .font(.title3.weight(.medium))
@@ -104,9 +104,11 @@ struct CategoryEditor: View {
                                     .frame(width: 32, height: 32)
                                     .overlay {
                                         if hex == colorHex {
-                                            Circle().strokeBorder(.background, lineWidth: 3).padding(2)
+                                            Circle().strokeBorder(.background, lineWidth: 3).padding(Spacing.xxs)
                                         }
                                     }
+                                .frame(minWidth: TouchTarget.minimum, minHeight: TouchTarget.minimum)
+                                .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Color \(hex)")

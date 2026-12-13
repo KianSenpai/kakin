@@ -54,8 +54,8 @@ struct ShortcutSetupView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
                     Text("Step 1 of 2")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accentText)
@@ -67,16 +67,16 @@ struct ShortcutSetupView: View {
                         .foregroundStyle(Theme.muted)
                 }
 
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: Spacing.lg) {
                     ForEach(Array(AutomationGuideView.steps.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .top, spacing: 14) {
+                        HStack(alignment: .top, spacing: Spacing.md) {
                             Text("\(index + 1)")
                                 .font(.subheadline.weight(.bold))
                                 .monospacedDigit()
                                 .foregroundStyle(.white)
                                 .frame(width: 28, height: 28)
                                 .background(Theme.brandDeep, in: .rect(cornerRadius: Radius.xs, style: .continuous))
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: Spacing.xxs) {
                                 Text(step.0)
                                     .font(.body.weight(.semibold))
                                     .foregroundStyle(Theme.ink)
@@ -92,7 +92,7 @@ struct ShortcutSetupView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(Rectangle().strokeBorder(Theme.ink, lineWidth: 1))
 
-                VStack(spacing: 10) {
+                VStack(spacing: Spacing.sm) {
                     Button {
                         openURL(ShortcutLink.installURL)
                     } label: {
@@ -137,7 +137,7 @@ struct ShortcutSetupView: View {
             : AnyLayout(VStackLayout(spacing: 12))
 
         return layout {
-            HStack(spacing: 10) {
+            HStack(spacing: Spacing.sm) {
                 if connected {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Theme.positive)
@@ -181,7 +181,7 @@ struct ShortcutSetupView: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 14)
+        .padding(.top, Spacing.md)
         .padding(.bottom, 8)
         .background(.bar)
         .animation(.snappy(duration: 0.3), value: connected)
@@ -197,8 +197,8 @@ struct NotificationSetupView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
                     Text("Step 2 of 2")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accentText)
@@ -242,7 +242,7 @@ struct NotificationSetupView: View {
     private var buttons: some View {
         let layout = verticalSizeClass == .compact
             ? AnyLayout(HStackLayout(spacing: 16))
-            : AnyLayout(VStackLayout(spacing: 6))
+            : AnyLayout(VStackLayout(spacing: Spacing.xs))
 
         return layout {
             Button {
@@ -265,7 +265,7 @@ struct NotificationSetupView: View {
                 .frame(minHeight: 44)
         }
         .padding(.horizontal, 20)
-        .padding(.top, 10)
+        .padding(.top, Spacing.sm)
         .padding(.bottom, 8)
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity)

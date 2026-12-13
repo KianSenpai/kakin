@@ -47,7 +47,7 @@ struct GoalEditor: View {
         AppSheetScaffold(dirty: isDirty, action: SheetAction(title: "Save", isDisabled: !isValid, perform: save)) {
             Form {
                 Section {
-                    HStack(spacing: 14) {
+                    HStack(spacing: Spacing.md) {
                         GlyphTile(symbol: symbol, tint: Color(hex: colorHex), size: 44, shape: .rounded)
                         TextField("Goal name", text: $name)
                             .font(.title3.weight(.medium))
@@ -86,8 +86,10 @@ struct GoalEditor: View {
                                     .fill(Color(hex: hex))
                                     .frame(width: 32, height: 32)
                                     .overlay {
-                                        if hex == colorHex { Circle().strokeBorder(.background, lineWidth: 3).padding(2) }
+                                        if hex == colorHex { Circle().strokeBorder(.background, lineWidth: 3).padding(Spacing.xxs) }
                                     }
+                                .frame(minWidth: TouchTarget.minimum, minHeight: TouchTarget.minimum)
+                                .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Color \(hex)")
@@ -276,7 +278,7 @@ struct RecurringEditor: View {
         AppSheetScaffold(dirty: isDirty, action: SheetAction(title: "Save", isDisabled: !isValid, perform: save)) {
             Form {
                 Section {
-                    HStack(spacing: 14) {
+                    HStack(spacing: Spacing.md) {
                         GlyphTile(symbol: symbol, tint: categories.first { $0.persistentModelID == categoryID }?.color ?? Theme.pale, size: 44, shape: .rounded)
                         TextField("Name, like Rent", text: $name)
                             .font(.title3.weight(.medium))

@@ -56,7 +56,7 @@ private struct ReminderBanner: View {
             .contentShape(.rect)
             .buttonStyle(.pressable)
         }
-        .padding(.leading, 14)
+        .padding(.leading, Spacing.md)
         .padding(.vertical, 4)
         .tileBackground(in: .rect(cornerRadius: Radius.lg, style: .continuous))
         .accessibilityElement(children: .contain)

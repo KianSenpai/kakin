@@ -245,3 +245,38 @@ extension PeriodSummary {
         return (periods, total / units)
     }
 }
+
+extension PeriodSummary {
+    /// Mean of each bucket position across all other periods.
+    func averageSeries(
+        in all: [LedgerEntry],
+        flow: Flow,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> [Int] {
+        let count = buckets(for: flow).count
+        guard count > 0, let earliest = all.map(\.date).min() else { return [] }
+        var cursor = period.interval(containing: earliest, calendar: calendar).start
+        var periods = 0
+        while cursor <= now {
+            let other = period.interval(containing: cursor, calendar: calendar)
+            if other.start != interval.start { periods += 1 }
+            guard other.end > cursor else { break }
+            cursor = other.end
+        }
+        guard periods > 0 else { return Array(repeating: 0, count: count) }
+        var sums = Array(repeating: 0, count: count)
+        for entry in all where entry.date <= now && !interval.contains(entry.date) {
+            let amount: Int
+            switch flow {
+            case .spent: amount = entry.affectsSpending ? entry.spendMinor : 0
+            case .received: amount = entry.kind == .credit && !entry.isRefund ? entry.homeMinor : 0
+            }
+            guard amount != 0 else { continue }
+            let start = period.interval(containing: entry.date, calendar: calendar).start
+            let index = calendar.dateComponents([period.bucket], from: start, to: entry.date).value(for: period.bucket) ?? 0
+            if index >= 0, index < count { sums[index] += amount }
+        }
+        return sums.map { $0 / periods }
+    }
+}

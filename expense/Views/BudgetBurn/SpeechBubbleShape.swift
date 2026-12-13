@@ -46,15 +46,15 @@ nonisolated struct SpeechBubbleShape: Shape {
 #Preview("Bubble 3 and 8 lines") {
     VStack(spacing: 24) {
         Text("three lines of text sit here comfortably inside the bubble body ok")
-            .font(.subheadline).foregroundStyle(Color(rgb: 0x2B2536))
-            .padding(.horizontal, 22).padding(.vertical, 18).padding(.bottom, SpeechBubbleShape.tailHeight)
+            .font(.subheadline).foregroundStyle(Theme.bubbleInk)
+            .padding(.horizontal, Spacing.xl).padding(.vertical, Spacing.lg).padding(.bottom, SpeechBubbleShape.tailHeight)
             .background(SpeechBubbleShape().fill(.white))
-            .overlay(SpeechBubbleShape().stroke(Color(rgb: 0xB6AED6), lineWidth: 3))
+            .overlay(SpeechBubbleShape().stroke(Theme.bubbleStroke, lineWidth: 3))
         Text(String(repeating: "eight lines of roast text ", count: 14))
-            .font(.subheadline).foregroundStyle(Color(rgb: 0x2B2536))
-            .padding(.horizontal, 22).padding(.vertical, 18).padding(.bottom, SpeechBubbleShape.tailHeight)
+            .font(.subheadline).foregroundStyle(Theme.bubbleInk)
+            .padding(.horizontal, Spacing.xl).padding(.vertical, Spacing.lg).padding(.bottom, SpeechBubbleShape.tailHeight)
             .background(SpeechBubbleShape().fill(.white))
-            .overlay(SpeechBubbleShape().stroke(Color(rgb: 0xB6AED6), lineWidth: 3))
+            .overlay(SpeechBubbleShape().stroke(Theme.bubbleStroke, lineWidth: 3))
     }
     .padding()
     .background(Color.gray.opacity(0.2))

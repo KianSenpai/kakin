@@ -201,7 +201,7 @@ struct NetworkMark: View {
             .accessibilityLabel(network.name)
         } else {
             Text(network.wordmark)
-                .font(.system(size: 20, weight: .heavy).italic())
+                .font(.system(.title3, weight: .heavy).italic())
                 .foregroundStyle(.primary)
                 .accessibilityLabel(network.name)
         }

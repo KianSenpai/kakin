@@ -37,72 +37,79 @@ struct TrendChart: View {
         let stats = summary.averagePerBucket(in: entries, flow: flow)
         let canChoose = (stats?.periods ?? 0) > 2
         let mode: TrendCompare = canChoose ? (TrendCompare(rawValue: compareRaw) ?? .previous) : .previous
-        let average = stats?.value ?? 0
-        let maxValue = max(current.map(\.value).max() ?? 0, mode == .previous ? (prior.map(\.value).max() ?? 0) : average, 1)
+        let series = summary.averageSeries(in: entries, flow: flow)
+        let averages = zip(buckets.map(\.start), series).map { ChartPoint(date: $0, value: $1) }
+        let maxValue = max(current.map(\.value).max() ?? 0, mode == .previous ? (prior.map(\.value).max() ?? 0) : (series.max() ?? 0), 1)
         let calendar = Calendar.current
         let halfBucket = buckets.first.flatMap { first in
             calendar.date(byAdding: summary.period.bucket, value: 1, to: first.start).map { $0.timeIntervalSince(first.start) / 2 }
         } ?? 0
 
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.sm) {
+            HStack {
+                legend(Theme.brand, summary.period.isCurrent(summary.interval) ? "This \(summary.period.unitName)" : summary.period.label(for: summary.interval))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                Spacer(minLength: Spacing.sm)
+                if canChoose { compareControl(mode) }
+            }
             TrendPlot(
                 summary: summary,
                 current: current,
                 prior: prior,
                 mode: mode,
-                average: average,
-                hasAverage: stats != nil,
+                averages: averages,
                 maxValue: maxValue,
                 halfBucket: halfBucket,
                 bucketName: bucketName
             )
 
-            if canChoose {
-                HStack(spacing: 8) {
-                    ForEach(TrendCompare.allCases) { item in
-                        let selected = mode == item
-                        Button {
-                            withAnimation(.snappy(duration: 0.25)) { compareRaw = item.rawValue }
-                        } label: {
-                            HStack(spacing: 7) {
-                                Circle()
-                                    .fill(Theme.accent)
-                                    .frame(width: 8, height: 8)
-                                    .opacity(selected ? 1 : 0.45)
-                                Text(item == .previous ? "Last \(summary.period.unitName)" : "\(bucketName.capitalized) average")
-                                    .font(.subheadline.weight(.semibold))
-                            }
-                            .foregroundStyle(selected ? Color.black : Theme.muted)
-                            .frame(maxWidth: .infinity, minHeight: 40)
-                            .background(selected ? Theme.accent : Theme.tile, in: .capsule)
-                            .contentShape(.capsule)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selected ? .isSelected : [])
-                    }
-                }
+            if mode == .average {
+                legend(Theme.accent, "Average per \(bucketName)")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.muted)
+            } else if !canChoose {
+                legend(Theme.accent, "Previous \(summary.period.unitName)")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.muted)
             }
-
-            HStack(spacing: 18) {
-                legend(Theme.brand, summary.period.isCurrent(summary.interval) ? "This \(summary.period.unitName)" : summary.period.label(for: summary.interval))
-                if mode == .average {
-                    legend(Theme.accent, "Avg · \(Money.format(average, currency: summary.currency))")
-                } else {
-                    legend(Theme.accent, "Previous \(summary.period.unitName)")
-                }
-            }
-            .font(.caption.weight(.medium))
-            .foregroundStyle(Theme.muted)
         }
         .padding(16)
-        .background(Theme.surface, in: .rect(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.tile, lineWidth: 1))
+        .background(Theme.surface, in: .rect(cornerRadius: Radius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.xl, style: .continuous).strokeBorder(Theme.tile, lineWidth: 1))
         .padding(.horizontal)
         .padding(.top, -8)
     }
 
+    private func compareControl(_ mode: TrendCompare) -> some View {
+        HStack(spacing: 0) {
+            ForEach(TrendCompare.allCases) { item in
+                let selected = mode == item
+                Button {
+                    withAnimation(.snappy(duration: 0.25)) { compareRaw = item.rawValue }
+                } label: {
+                    HStack(spacing: Spacing.xxs) {
+                        Circle().fill(Theme.accent).frame(width: 6, height: 6)
+                            .opacity(selected ? 1 : 0.4)
+                        Text(item == .previous ? "Last" : "Avg")
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(selected ? Theme.ink : Theme.muted)
+                    .padding(.horizontal, Spacing.sm)
+                    .frame(minHeight: 32)
+                    .background(selected ? Theme.fill : .clear, in: .capsule)
+                    .frame(minHeight: TouchTarget.minimum)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item == .previous ? "Last \(summary.period.unitName)" : "\(bucketName.capitalized) average")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+    }
+
     private func legend(_ color: Color, _ text: String) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Spacing.xs) {
             Circle().fill(color).frame(width: 8, height: 8)
             Text(text)
         }
@@ -114,8 +121,7 @@ private struct TrendPlot: View {
     let current: [ChartPoint]
     let prior: [ChartPoint]
     let mode: TrendCompare
-    let average: Int
-    let hasAverage: Bool
+    let averages: [ChartPoint]
     let maxValue: Int
     let halfBucket: TimeInterval
     let bucketName: String
@@ -147,20 +153,26 @@ private struct TrendPlot: View {
                         .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                     }
                 case .average:
-                    RuleMark(y: .value("Average", Money.double(average)))
+                    ForEach(averages) { point in
+                        LineMark(
+                            x: .value("Date", point.date.addingTimeInterval(halfBucket)),
+                            y: .value("Average", Money.double(point.value))
+                        )
+                        .interpolationMethod(.monotone)
                         .foregroundStyle(Theme.accent)
-                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, dash: [6, 4]))
+                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round, dash: [6, 4]))
+                    }
                 }
 
                 if let shown {
                     RuleMark(x: .value("Selected", shown.date, unit: summary.period.bucket))
                         .foregroundStyle(Theme.brand.opacity(0.7))
                         .lineStyle(StrokeStyle(lineWidth: 1.2))
-                        .annotation(position: .top, spacing: 6, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        .annotation(position: .top, spacing: Spacing.xs, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                             Tooltip(
                                 point: shown,
                                 previous: prior.first { $0.date == shown.date }?.value,
-                                average: hasAverage ? average : nil,
+                                average: averages.first { $0.date == shown.date }?.value,
                                 currency: summary.currency,
                                 period: summary.period
                             )
@@ -245,7 +257,7 @@ private struct Tooltip: View {
     let period: Period
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
             Text(point.date.formatted(period == .day ? .dateTime.hour() : (period == .year ? .dateTime.month(.abbreviated) : .dateTime.day().month(.abbreviated))))
                 .font(.caption2)
                 .opacity(0.75)
@@ -257,8 +269,8 @@ private struct Tooltip: View {
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .background(Theme.brandDeep, in: .rect(cornerRadius: 10, style: .continuous))
+        .padding(.vertical, Spacing.xs)
+        .background(Theme.brandDeep, in: .rect(cornerRadius: Radius.sm, style: .continuous))
         .softShadow(radius: 10, y: 4)
     }
 

@@ -49,7 +49,7 @@ struct HeadlineCard: View {
     @Environment(\.reportPrinting) private var printing
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: Spacing.md) {
             GlyphTile(symbol: "sparkles", tint: .white, size: 40, filled: .white.opacity(0.18))
             Text(text)
                 .font(.title3.weight(.semibold))
@@ -57,7 +57,7 @@ struct HeadlineCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(18)
+        .padding(Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(colors: [Theme.brandDeep, Theme.brandDeeper], startPoint: .topLeading, endPoint: .bottomTrailing),
@@ -116,7 +116,7 @@ struct KPIGrid: View {
             Text("vs previous")
                 .font(.subheadline)
                 .foregroundStyle(Theme.muted)
-            HStack(spacing: 6) {
+            HStack(spacing: Spacing.xs) {
                 Image(systemName: symbol)
                     .font(.headline.weight(.bold))
                     .accessibilityHidden(true)
@@ -217,7 +217,7 @@ struct ShareRow: View {
     let detail: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(share.name)
                     .font(.body.weight(.medium))
@@ -229,16 +229,7 @@ struct ShareRow: View {
                     .monospacedDigit()
                     .foregroundStyle(Theme.ink)
             }
-            Capsule()
-                .fill(Theme.muted.opacity(0.15))
-                .frame(height: 8)
-                .overlay(alignment: .leading) {
-                    GeometryReader { proxy in
-                        Capsule()
-                            .fill(color)
-                            .frame(width: max(8, proxy.size.width * fraction))
-                    }
-                }
+            FractionBar(fraction: fraction, fill: color, track: Theme.muted.opacity(0.15), minFill: 8)
             Text(detail)
                 .font(.caption)
                 .foregroundStyle(Theme.muted)
@@ -300,7 +291,7 @@ struct OtherCurrenciesCard: View {
 
     var body: some View {
         SummaryCard("Other currencies") {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
                 Text("You also spent in \(others.count == 1 ? "another currency" : "other currencies") in this period. These amounts aren't included above.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.muted)
@@ -347,9 +338,9 @@ struct InsightTextCard: View {
     }
 
     private func row(_ symbol: String, _ title: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: Spacing.md) {
             GlyphTile(symbol: symbol, tint: .black, size: 36, shape: .rounded, filled: Theme.pale)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
@@ -373,12 +364,12 @@ struct NoteListCard: View {
 
     var body: some View {
         SummaryCard(title) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Spacing.md) {
                 Text(subtitle)
                     .font(.subheadline)
                     .foregroundStyle(Theme.muted)
                 ForEach(items) { item in
-                    HStack(alignment: .top, spacing: 14) {
+                    HStack(alignment: .top, spacing: Spacing.md) {
                         GlyphTile(symbol: symbol, tint: .black, size: 30, shape: .rounded, filled: fill)
                         Text(item.text)
                             .font(.body)
@@ -422,7 +413,7 @@ struct BalanceCard: View {
     }
 
     private func value(_ label: String, _ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
             Text(label)
                 .font(.caption)
                 .foregroundStyle(Theme.muted)

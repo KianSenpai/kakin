@@ -13,6 +13,10 @@ enum Spacing {
     static let xl: CGFloat = 24
     static let xxl: CGFloat = 32
     static let huge: CGFloat = 40
+    static let jumbo: CGFloat = 56
+    static let hero: CGFloat = 64
+    static let banner: CGFloat = 96
+    static let dock: CGFloat = 112
 }
 
 enum Radius {
@@ -21,6 +25,7 @@ enum Radius {
     static let sm: CGFloat = 12
     static let md: CGFloat = 16
     static let lg: CGFloat = 20
+    static let xl: CGFloat = 24
     static let card: CGFloat = 28
     static let sheet: CGFloat = 40
 }

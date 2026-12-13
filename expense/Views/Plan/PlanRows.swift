@@ -11,8 +11,8 @@ struct GoalCard: View {
         let color = Color(hex: goal.colorHex)
         let pace = GoalPace(goal: goal)
 
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 14) {
+        VStack(alignment: .leading, spacing: Spacing.lg) {
+            HStack(spacing: Spacing.md) {
                 GlyphTile(symbol: goal.symbol, tint: color, size: 48, shape: .rounded)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(goal.name)
@@ -34,8 +34,8 @@ struct GoalCard: View {
                     .motion(Motion.smooth, value: goal.progress)
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                     Text(Money.format(goal.savedMinor, currency: ExchangeRates.home))
                         .font(.title2.weight(.medium))
                         .monospacedDigit()
@@ -49,16 +49,8 @@ struct GoalCard: View {
                         .monospacedDigit()
                         .foregroundStyle(Theme.muted)
                 }
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Theme.ink.opacity(0.1))
-                        Capsule().fill(color)
-                            .frame(width: max(proxy.size.width * goal.progress, goal.progress > 0 ? 10 : 0))
-                            .motion(Motion.smooth, value: goal.progress)
-                    }
-                }
-                .frame(height: 10)
-                .accessibilityHidden(true)
+                FractionBar(fraction: goal.progress, fill: color, height: 10, minFill: goal.progress > 0 ? 10 : 0)
+                    .accessibilityHidden(true)
                 HStack {
                     Text("Your progress")
                     Spacer()
@@ -90,7 +82,7 @@ struct GoalCard: View {
         }
         .font(.footnote.weight(.medium))
         .foregroundStyle(.black)
-        .padding(.horizontal, 14)
+        .padding(.horizontal, Spacing.md)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(fill, in: .rect(cornerRadius: Radius.md, style: .continuous))
@@ -104,7 +96,7 @@ struct RecurringRow: View {
 
     var body: some View {
         let next = payment.nextDue()
-        HStack(spacing: 14) {
+        HStack(spacing: Spacing.md) {
             GlyphTile(symbol: payment.symbol, tint: payment.category?.color ?? Theme.pale, size: 44, shape: .rounded)
             VStack(alignment: .leading, spacing: 2) {
                 Text(payment.name)
@@ -137,7 +129,7 @@ struct BudgetRow: View {
         let over = ratio > 1
         let color = budget.category?.color ?? Theme.pale
 
-        HStack(spacing: 14) {
+        HStack(spacing: Spacing.md) {
             GlyphTile(symbol: budget.category?.symbol ?? "banknote", tint: color, size: 44, shape: .rounded)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
@@ -153,15 +145,11 @@ struct BudgetRow: View {
                         .contentTransition(.numericText())
                         .motion(Motion.smooth, value: spent)
                 }
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Theme.ink.opacity(0.1))
-                        Capsule().fill(over ? Theme.accentText : (ratio >= 0.8 ? Theme.accent : color))
-                            .frame(width: max(proxy.size.width * min(ratio, 1), spent > 0 ? 8 : 0))
-                            .motion(Motion.smooth, value: ratio)
-                    }
-                }
-                .frame(height: 8)
+                FractionBar(
+                    fraction: ratio,
+                    fill: over ? Theme.accentText : (ratio >= 0.8 ? Theme.accent : color),
+                    minFill: spent > 0 ? 8 : 0
+                )
                 .accessibilityHidden(true)
                 Text("\(Money.plain(spent)) of \(Money.plain(budget.limitMinor))")
                     .font(.caption)

@@ -35,12 +35,12 @@ struct BudgetVibeCardBody: View {
     private var catMood: CatMood { if case .mood(let m) = vm.face { m } else { vm.mood } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
             header
             bubble
             bottomRow
         }
-        .padding(18)
+        .padding(Spacing.lg)
         .background(scheme == .dark ? Theme.tile : Color.white, in: .rect(cornerRadius: Radius.card, style: .continuous))
         .borderBeam(.md, colorVariant: .colorful, theme: .auto, active: vm.isThinking, borderRadius: Radius.card)
         .shadow(color: scheme == .dark ? .clear : .black.opacity(0.10), radius: 18, x: 0, y: 8)
@@ -109,10 +109,10 @@ struct BudgetVibeCardBody: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 22).padding(.vertical, 18)
+        .padding(.horizontal, Spacing.xl).padding(.vertical, Spacing.lg)
                 .padding(.bottom, SpeechBubbleShape.tailHeight)
         .background(SpeechBubbleShape(tipFraction: 1 - Self.catFraction / 2).fill(scheme == .dark ? Theme.tile : Color.white))
-        .overlay(SpeechBubbleShape(tipFraction: 1 - Self.catFraction / 2).stroke(Color(rgb: 0xB6AED6), lineWidth: 3))
+        .overlay(SpeechBubbleShape(tipFraction: 1 - Self.catFraction / 2).stroke(Theme.bubbleStroke, lineWidth: 3))
         .contentShape(SpeechBubbleShape(tipFraction: 1 - Self.catFraction / 2))
         .onTapGesture { vm.bubbleTapped() }
         .padding(.bottom, -34)
@@ -168,7 +168,7 @@ struct BudgetVibeCardBody: View {
     }
 
     private var metricsColumn: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
             if metrics.hasBudget {
                 Text(metrics.leftMinor < 0 ? "Over budget by" : "Left to spend")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
@@ -179,11 +179,7 @@ struct BudgetVibeCardBody: View {
                 Text(over ? "Nothing left to spend per day" : "\(Money.format(metrics.perDayMinor, currency: metrics.currency)) per day")
                     .font(.footnote).monospacedDigit().foregroundStyle(Theme.muted)
                     .contentTransition(.numericText())
-                Capsule().fill(Theme.muted.opacity(0.2)).frame(height: 8)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { g in Capsule().fill(tint).frame(width: g.size.width * metrics.spentFraction) }
-                    }
-                    .clipShape(.capsule)
+                FractionBar(fraction: metrics.spentFraction, fill: tint, track: Theme.muted.opacity(0.2))
                 Text("\(Int((metrics.spentFraction * 100).rounded()))% used")
                     .font(.caption).foregroundStyle(Theme.muted)
             } else {
@@ -220,12 +216,12 @@ struct VibePressStyle: ButtonStyle {
 
 struct ThinkingDots: View {
     var animated = true
-    private let color = Color(rgb: 0x9A93B5)
+    private let color = Theme.bubbleMuted
 
     var body: some View {
         TimelineView(.animation(paused: !animated)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
-            HStack(spacing: 6) {
+            HStack(spacing: Spacing.xs) {
                 ForEach(0..<3, id: \.self) { i in
                     let p = ((t - 0.15 * Double(i)) / 0.9).truncatingRemainder(dividingBy: 1)
                     let lift = animated ? sin(.pi * min(max(p * 2, 0), 1)) * (p < 0.5 ? 1 : 0) : 0

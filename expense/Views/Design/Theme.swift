@@ -6,6 +6,7 @@ import UIKit
 
 enum Theme {
     static let brand = Color.dynamic(light: 0x2B44FF, dark: 0x7B8CFF)
+    static let onBrand = Color.dynamic(light: 0xFFFFFF, dark: 0x101114)
     static let brandDeep = Color(rgb: 0x2B44FF)
     static let brandDeeper = Color(rgb: 0x1A2FB8)
     static let surface = Color.dynamic(light: 0xFFFFFF, dark: 0x1C1D20)
@@ -21,6 +22,15 @@ enum Theme {
     static let tile = AppColor.surface
     static let fill = AppColor.fill
     static let pink = Color(rgb: 0xFF3D8B)
+    static let rose = Color(rgb: 0xE0599B)
+    static let positiveDeep = Color(rgb: 0x00B86B)
+    static let bubbleInk = Color(rgb: 0x2B2536)
+    static let bubbleStroke = Color(rgb: 0xB6AED6)
+    static let bubbleMuted = Color(rgb: 0x9A93B5)
+    static let vibeCalm = Color(rgb: 0x16A34A)
+    static let vibeAlert = Color(rgb: 0xD97706)
+    static let vibeDanger = Color(rgb: 0xEA580C)
+    static let vibeLifeSupport = Color(rgb: 0xE11D48)
     static let orange = Color(rgb: 0xFF7A1A)
     static let ink = AppColor.ink
     static let muted = AppColor.inkMuted

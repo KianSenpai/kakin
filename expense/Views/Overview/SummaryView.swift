@@ -17,6 +17,7 @@ struct SummaryView: View {
     @State private var showReport = false
     @State private var selectedAccount: PersistentIdentifier?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize = 52
 
     var body: some View {
         let _ = monthStartDay
@@ -37,22 +38,24 @@ struct SummaryView: View {
                 let landscape = verticalSizeClass == .compact
                 let columns = landscape && !entries.isEmpty
                     ? AnyLayout(HStackLayout(alignment: .top, spacing: 0))
-                    : AnyLayout(VStackLayout(spacing: 24))
+                    : AnyLayout(VStackLayout(spacing: Spacing.xl))
                 columns {
                     if entries.isEmpty {
                         emptyLedger
                     } else {
-                        VStack(spacing: 24) {
+                        VStack(spacing: Spacing.xl) {
                             header(summary, previous: previous)
-                            FlowToggle(flow: $flow)
-                            PeriodTabs(period: $period)
-                            periodNavigator(interval)
+                            VStack(spacing: Spacing.sm) {
+                                FlowToggle(flow: $flow)
+                                PeriodTabs(period: $period)
+                                periodNavigator(interval)
+                            }
                             TrendChart(summary: summary, previous: previous, entries: scoped, flow: flow)
                             BudgetVibeCard()
                         }
                         .frame(maxWidth: .infinity)
 
-                        VStack(spacing: 24) {
+                        VStack(spacing: Spacing.xl) {
                             if flow == .spent, summary.spentMinor > 0 {
                                 CategoryShareCard(summary: summary)
                             }
@@ -102,9 +105,11 @@ struct SummaryView: View {
             }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Theme.ink)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
+            .padding(.horizontal, Spacing.sm)
+            .padding(.vertical, Spacing.xxs)
             .background(Theme.tile, in: .capsule)
+            .frame(minHeight: TouchTarget.minimum)
+            .contentShape(.rect)
         }
         .accessibilityLabel("Account")
     }
@@ -113,7 +118,7 @@ struct SummaryView: View {
         let now = summary.total(for: flow)
         let before = previous.total(for: flow)
         return VStack(spacing: 8) {
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.xs) {
                 Text(flow == .spent ? "Total spent" : "Total received")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.muted)
@@ -126,7 +131,7 @@ struct SummaryView: View {
                     showsDelta: false,
                     style: OdometerStyle(up: Theme.accent, down: Theme.accentText, ink: Theme.ink, muted: Theme.muted)
                 )
-                .font(.system(size: 52, design: .rounded))
+                .font(.system(size: heroSize, design: .rounded))
                 .foregroundStyle(Theme.ink)
             }
             .padding(.horizontal)
@@ -140,7 +145,7 @@ struct SummaryView: View {
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .padding(.vertical, Spacing.xs)
                 .background(good ? Theme.mint : Theme.pink.opacity(0.9), in: .capsule)
             }
         }
@@ -183,7 +188,7 @@ struct SummaryView: View {
     }
 
     private var emptyLedger: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: Spacing.lg) {
             GlyphTile(symbol: "text.bubble.fill", tint: Theme.brand, size: 84, shape: .rounded)
             Text("No transactions yet")
                 .font(.title2.weight(.bold))
@@ -197,14 +202,14 @@ struct SummaryView: View {
             } label: {
                 Text("Paste messages")
                     .font(.headline)
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 14)
+                    .padding(.horizontal, Spacing.xxl)
+                    .padding(.vertical, Spacing.md)
                     .background(Theme.brand, in: .capsule)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.onBrand)
             }
         }
         .padding(32)
-        .padding(.top, 60)
+        .padding(.top, Spacing.hero)
     }
 }
 
@@ -226,7 +231,7 @@ private struct FlowToggle: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background {
                             if flow == item {
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                                     .fill(Theme.brandDeep)
                                     .matchedGeometryEffect(id: "flow", in: namespace)
                             }
@@ -238,18 +243,19 @@ private struct FlowToggle: View {
             }
         }
         .padding(4)
-        .background(Theme.surface, in: .rect(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.tile, lineWidth: 1))
-        .frame(maxWidth: 300)
+        .background(Theme.surface, in: .rect(cornerRadius: Radius.lg, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Theme.tile, lineWidth: 1))
+        .frame(maxWidth: 340)
         .padding(.horizontal)
     }
 }
 
 private struct PeriodTabs: View {
     @Binding var period: Period
+    @Namespace private var namespace
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 0) {
             ForEach(Period.allCases) { item in
                 let selected = period == item
                 Button {
@@ -258,14 +264,24 @@ private struct PeriodTabs: View {
                     Text(item.title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(selected ? Color.black : Theme.muted)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selected ? Theme.accent : Theme.tile, in: .capsule)
+                        .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum)
+                        .background {
+                            if selected {
+                                Capsule()
+                                    .fill(Theme.accent)
+                                    .matchedGeometryEffect(id: "period", in: namespace)
+                            }
+                        }
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .padding(Spacing.xxs)
+        .background(Theme.surface, in: .capsule)
+        .overlay(Capsule().strokeBorder(Theme.tile, lineWidth: 1))
+        .frame(maxWidth: 340)
         .padding(.horizontal)
     }
 }

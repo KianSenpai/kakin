@@ -18,7 +18,7 @@ enum BudgetAssets {
                     Text(name).font(.caption2)
                 }
                 .padding(4)
-                .background(Color.gray.opacity(0.15), in: .rect(cornerRadius: 8))
+                .background(Color.gray.opacity(0.15), in: .rect(cornerRadius: Radius.xs))
             }
         }
         .padding()

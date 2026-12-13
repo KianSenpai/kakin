@@ -20,28 +20,35 @@ struct PlacesView: View {
         let places = filtered
         let uncategorized = places.filter { $0.category == nil }
         let byCategory = Dictionary(grouping: places.filter { $0.category != nil }) { $0.category?.persistentModelID }
-        List {
-            if !uncategorized.isEmpty {
-                Section {
-                    ForEach(uncategorized) { row($0) }
-                } header: {
-                    Text("Needs a category")
-                } footer: {
-                    Text("Choose a category once. All past and future purchases at that place use it.")
+        ScrollView {
+            VStack(spacing: Spacing.xl) {
+                if !uncategorized.isEmpty {
+                    SummaryCard("Needs a category") {
+                        group(uncategorized)
+                        Text("Choose a category once. All past and future purchases at that place use it.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.muted)
+                    }
                 }
-            }
-            ForEach(categories) { category in
-                let members = byCategory[category.persistentModelID] ?? []
-                if !members.isEmpty {
-                    Section {
-                        ForEach(members) { row($0) }
-                    } header: {
-                        Label(category.name, systemImage: category.symbol)
-                            .foregroundStyle(category.color)
+                ForEach(categories) { category in
+                    let members = byCategory[category.persistentModelID] ?? []
+                    if !members.isEmpty {
+                        SummaryCard(category.name) {
+                            CategoryGlyph(category: category, size: 28)
+                        } content: {
+                            group(members)
+                        }
                     }
                 }
             }
+            .padding(.horizontal)
+            .padding(.top, Spacing.xs)
+            .padding(.bottom, Spacing.xl)
+            .frame(maxWidth: 600)
+            .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.hidden)
+        .background(Theme.background)
         .overlay {
             if merchants.isEmpty {
                 ContentUnavailableView(
@@ -53,9 +60,18 @@ struct PlacesView: View {
                 ContentUnavailableView.search(text: search)
             }
         }
-        .themedList()
         .appSheet(item: $selected) { merchant in
             AppSheetScaffold { PlaceDetailView(merchant: merchant) }
+        }
+    }
+
+    private func group(_ members: [Merchant]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(members) { merchant in
+                row(merchant)
+                    .padding(.vertical, Spacing.sm)
+                if merchant.persistentModelID != members.last?.persistentModelID { HairlineDivider() }
+            }
         }
     }
 
@@ -78,6 +94,7 @@ struct PlacesView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityHint("Opens place details")
             .heroSource(id: merchant.persistentModelID, in: hero)
             CategoryMenu(merchant: merchant, categories: categories)
         }

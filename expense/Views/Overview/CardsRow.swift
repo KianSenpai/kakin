@@ -15,8 +15,8 @@ struct CardsRow: View {
     @Environment(\.modelContext) private var context
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            HStack(spacing: Spacing.xs) {
                 Text("My cards")
                     .font(.title3.weight(.bold))
                     .foregroundStyle(Theme.ink)
@@ -43,7 +43,7 @@ struct CardsRow: View {
             .padding(.horizontal)
 
             ScrollView(.horizontal) {
-                HStack(spacing: 14) {
+                HStack(spacing: Spacing.md) {
                     ForEach(Array(accounts.enumerated()), id: \.element.persistentModelID) { index, account in
                         NavigationLink {
                             EntriesListView(title: account.displayName, entries: account.entries + account.incoming)
@@ -142,7 +142,7 @@ private struct AccountCardView: View {
                         .foregroundStyle(.primary.opacity(0.65))
                 }
                 .padding([.top, .leading], 18)
-                .padding(.trailing, 90)
+                .padding(.trailing, Spacing.banner)
             }
             .overlay(alignment: .topTrailing) {
                 if let network = account.network {
@@ -155,7 +155,7 @@ private struct AccountCardView: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.primary.opacity(0.65))
                     Text(masked ? "••••••" : balance)
-                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .font(.system(.title, design: .rounded, weight: .bold))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -168,8 +168,8 @@ private struct AccountCardView: View {
             }
             .foregroundStyle(.primary)
             .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in min(max(width * 0.82, 270), 340) }
-            .clipShape(.rect(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.primary.opacity(0.1), lineWidth: 0.5))
+            .clipShape(.rect(cornerRadius: Radius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.xl, style: .continuous).strokeBorder(.primary.opacity(0.1), lineWidth: 0.5))
             .softShadow(radius: 14, y: 8)
             .accessibilityElement(children: .combine)
     }

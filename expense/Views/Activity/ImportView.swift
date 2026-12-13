@@ -47,7 +47,7 @@ struct ImportView: View {
                                     .font(.callout)
                                     .foregroundStyle(.tertiary)
                                     .padding(.top, 8)
-                                    .padding(.leading, 5)
+                                    .padding(.leading, Spacing.xxs)
                                     .allowsHitTesting(false)
                             }
                         }
@@ -104,13 +104,13 @@ struct ImportView: View {
                     }
                 } else if statements.isEmpty && isReading {
                     Section {
-                        HStack(spacing: 10) {
+                        HStack(spacing: Spacing.sm) {
                             ThinkingOrb(state: .searching, size: .px20)
                                 .frame(width: 20, height: 20)
                             Text("Reading with Apple Intelligence…")
                                 .foregroundStyle(.secondary)
                         }
-                        .padding(.vertical, 6)
+                        .padding(.vertical, Spacing.xs)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .borderBeam(.md, colorVariant: .colorful, theme: .auto, active: isReading, borderRadius: 12)
                         .listRowBackground(Theme.surface)

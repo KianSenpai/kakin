@@ -6,6 +6,7 @@ import SwiftUI
 struct SplashView: View {
     let onFinish: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var wordmarkSize = 44
     @State private var disc = false
     @State private var cat = false
     @State private var word = false
@@ -16,7 +17,7 @@ struct SplashView: View {
             LinearGradient(colors: [Theme.brandDeep, Theme.brandDeeper], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
 
-            VStack(spacing: 28) {
+            VStack(spacing: Spacing.xxl) {
                 ZStack {
                     Circle()
                         .fill(Theme.accent)
@@ -30,7 +31,7 @@ struct SplashView: View {
                         .opacity(cat ? 1 : 0)
                 }
                 Text("Kakin")
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .font(.system(size: wordmarkSize, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .offset(y: word || reduceMotion ? 0 : 10)
                     .opacity(word ? 1 : 0)

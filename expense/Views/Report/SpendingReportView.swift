@@ -91,7 +91,7 @@ private struct ReportPeriodPicker: View {
 
         let picker = VStack(spacing: 0) {
             VStack(spacing: 24) {
-                VStack(spacing: 6) {
+                VStack(spacing: Spacing.xs) {
                     Text("Choose a period")
                         .font(.title2.weight(.bold))
                         .foregroundStyle(Theme.ink)
@@ -110,7 +110,7 @@ private struct ReportPeriodPicker: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .background(Theme.brand, in: .capsule)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.onBrand)
                 }
                 .buttonStyle(.plain)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.waveSpace)) } action: { button = $0 }
@@ -300,7 +300,7 @@ private struct DrawerHeader<Trailing: View>: View {
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
-                .padding(.horizontal, 56)
+                .padding(.horizontal, Spacing.jumbo)
             HStack {
                 Button(backLabel, systemImage: "chevron.backward", action: back)
                     .labelStyle(.iconOnly)
@@ -311,8 +311,8 @@ private struct DrawerHeader<Trailing: View>: View {
             .foregroundStyle(Theme.brand)
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 15)
-        .padding(.top, 9)
+        .padding(.horizontal, Spacing.md)
+        .padding(.top, Spacing.xs)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
         .modifier(HeaderBackground(transparent: transparent))

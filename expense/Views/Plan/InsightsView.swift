@@ -7,9 +7,9 @@ struct InsightRow: View {
     let insight: Insight
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: Spacing.md) {
             GlyphTile(symbol: insight.symbol, tint: .black, size: 40, shape: .rounded, filled: fill)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(insight.title)
                     .font(.body.weight(.medium))
                     .foregroundStyle(Theme.ink)

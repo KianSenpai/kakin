@@ -218,14 +218,14 @@ struct AutomationGuideView: View {
 
             Section {
                 ForEach(Array(Self.steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .firstTextBaseline, spacing: 14) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
                         Text("\(index + 1)")
                             .font(.subheadline.weight(.bold))
                             .monospacedDigit()
                             .foregroundStyle(.white)
                             .frame(width: 24, height: 24)
                             .background(Theme.brandDeep, in: .rect(cornerRadius: Radius.xxs, style: .continuous))
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
                             Text(step.0).font(.body.weight(.semibold))
                             Text(step.1).font(.subheadline).foregroundStyle(.secondary)
                         }

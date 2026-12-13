@@ -78,7 +78,7 @@ struct EntryGlyph: View {
 
     var body: some View {
         if entry.kind == .credit {
-            GlyphTile(symbol: "arrow.down.left", tint: filled == nil ? Color(rgb: 0x00B86B) : Theme.positive, size: size, filled: filled)
+            GlyphTile(symbol: "arrow.down.left", tint: filled == nil ? Theme.positiveDeep : Theme.positive, size: size, filled: filled)
         } else if entry.kind == .transfer {
             GlyphTile(symbol: "arrow.left.arrow.right", tint: filled == nil ? Theme.brandDeep : Theme.brand, size: size, filled: filled)
         } else {
@@ -92,21 +92,21 @@ struct CategoryChip: View {
 
     var body: some View {
         if let category {
-            HStack(spacing: 6) {
+            HStack(spacing: Spacing.xs) {
                 Circle().fill(category.color).frame(width: 8, height: 8)
                 Text(category.name).foregroundStyle(Theme.ink)
             }
             .font(.caption.weight(.medium))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, Spacing.sm)
+            .padding(.vertical, Spacing.xs)
             .background(Theme.fill, in: .capsule)
             .accessibilityElement(children: .combine)
         } else {
             Label("Categorize", systemImage: "plus")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Theme.accentText)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .padding(.horizontal, Spacing.sm)
+                .padding(.vertical, Spacing.xs)
                 .overlay(Capsule().strokeBorder(Theme.accentText, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
         }
     }
@@ -139,9 +139,9 @@ struct EntryRow: View {
     var showsDate = false
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Spacing.md) {
             EntryGlyph(entry: entry)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(entry.title)
                     .font(.body.weight(.medium))
                     .foregroundStyle(Theme.ink)
@@ -152,7 +152,7 @@ struct EntryRow: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 3) {
+            VStack(alignment: .trailing, spacing: Spacing.xxs) {
                 Text(entry.signedAmountText)
                     .font(.body.weight(.semibold))
                     .monospacedDigit()
@@ -167,7 +167,7 @@ struct EntryRow: View {
                 }
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Spacing.xxs)
         .accessibilityElement(children: .combine)
     }
 
@@ -192,7 +192,7 @@ struct SummaryCard<Content: View, Accessory: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
                     .font(.title3.weight(.regular))
@@ -234,6 +234,45 @@ struct SegmentBar: View {
         }
         .frame(height: height)
         .accessibilityHidden(true)
+    }
+}
+
+/// Fills the proposed width by a fraction.
+private struct FractionLayout: Layout {
+    var fraction: Double
+    var minWidth: CGFloat
+
+    var animatableData: Double {
+        get { fraction }
+        set { fraction = newValue }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.width ?? 0, height: proposal.height ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = min(max(bounds.width * min(max(fraction, 0), 1), minWidth), bounds.width)
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: width, height: bounds.height))
+    }
+}
+
+struct FractionBar: View {
+    let fraction: Double
+    var fill: Color
+    var track: Color = Theme.ink.opacity(0.1)
+    var height: CGFloat = 8
+    var minFill: CGFloat = 0
+
+    var body: some View {
+        Capsule().fill(track)
+            .frame(height: height)
+            .overlay(alignment: .leading) {
+                FractionLayout(fraction: fraction, minWidth: minFill) {
+                    Capsule().fill(fill)
+                }
+            }
+            .motion(Motion.smooth, value: fraction)
     }
 }
 

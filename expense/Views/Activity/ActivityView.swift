@@ -33,7 +33,7 @@ struct ActivityView: View {
     @State private var category: SpendCategory?
     @State private var showImport = false
     @State private var searchVisible = false
-    @State private var searchActive = false
+    @FocusState private var searchFocused: Bool
     @State private var selected: LedgerEntry?
     @Namespace private var hero
     @Environment(\.motion) private var motion
@@ -85,15 +85,15 @@ struct ActivityView: View {
         Button {
             motion.perform(Motion.snappy) { remove() }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: Spacing.xs) {
                 Text(title)
                 Image(systemName: "xmark")
                     .font(.caption.weight(.bold))
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Color.white)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
+            .padding(.horizontal, Spacing.md)
+            .padding(.vertical, Spacing.xs)
             .frame(minHeight: TouchTarget.minimum)
             .background(tint, in: .capsule)
             .contentShape(.capsule)
@@ -113,17 +113,19 @@ struct ActivityView: View {
             .onScrollGeometryChange(for: Bool.self) { geo in
                 geo.contentOffset.y + geo.contentInsets.top < -50
             } action: { _, pulled in
-                if pulled { searchVisible = true; searchActive = true }
+                if pulled { searchVisible = true; searchFocused = true }
             }
-            .onChange(of: searchActive) { _, active in
-                if !active && searchBinding.wrappedValue.isEmpty { searchVisible = false }
+            .onChange(of: searchFocused) { _, focused in
+                if !focused && searchBinding.wrappedValue.isEmpty { searchVisible = false }
             }
             .navigationTitle("Activity")
             .navigationBarTitleDisplayMode(.inline)
-            .safeAreaBar(edge: .top) { modePicker }
-            .modifier(PullSearch(visible: searchVisible || !searchBinding.wrappedValue.isEmpty,
-                                 text: searchBinding, isPresented: $searchActive,
-                                 prompt: mode == .transactions ? "Places, categories, accounts" : "Search places"))
+            .safeAreaBar(edge: .top) {
+                VStack(spacing: 0) {
+                    modePicker
+                    if searchVisible || !searchBinding.wrappedValue.isEmpty { searchField }
+                }
+            }
             .toolbar {
                 switch mode {
                 case .transactions:
@@ -169,6 +171,32 @@ struct ActivityView: View {
 
     private var searchBinding: Binding<String> {
         mode == .transactions ? $transactionSearch : $placeSearch
+    }
+
+    private var searchField: some View {
+        HStack(spacing: Spacing.xs) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Theme.muted)
+                .accessibilityHidden(true)
+            TextField(mode == .transactions ? "Places, categories, accounts" : "Search places", text: searchBinding)
+                .focused($searchFocused)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+            if !searchBinding.wrappedValue.isEmpty {
+                Button("Clear search", systemImage: "xmark.circle.fill") { searchBinding.wrappedValue = "" }
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
+                    .contentShape(.rect)
+            }
+        }
+        .padding(.leading, Spacing.md)
+        .padding(.trailing, searchBinding.wrappedValue.isEmpty ? Spacing.md : 0)
+        .frame(minHeight: TouchTarget.minimum)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .padding(.horizontal)
+        .padding(.bottom, Spacing.xs)
+        .transition(.opacity)
     }
 
     private var modePicker: some View {
@@ -316,21 +344,4 @@ struct EntriesListView: View {
 #Preview {
     ActivityView()
         .modelContainer(LedgerStore.preview)
-}
-
-private struct PullSearch: ViewModifier {
-    let visible: Bool
-    @Binding var text: String
-    @Binding var isPresented: Bool
-    let prompt: String
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if visible {
-            content.searchable(text: $text, isPresented: $isPresented,
-                               placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
-        } else {
-            content
-        }
-    }
 }

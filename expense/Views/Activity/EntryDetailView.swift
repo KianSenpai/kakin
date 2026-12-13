@@ -30,7 +30,7 @@ struct EntryDetailView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
-                .padding(.vertical, 6)
+                .padding(.vertical, Spacing.xs)
             }
             .listRowBackground(Color.clear)
 

@@ -13,7 +13,7 @@ struct OnboardingView: View {
     var body: some View {
         let layout = verticalSizeClass == .compact
             ? AnyLayout(HStackLayout(spacing: 32))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 28))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxl))
 
         ZStack {
             Theme.background.ignoresSafeArea()
@@ -24,7 +24,7 @@ struct OnboardingView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.muted)
                     Text("Every bank message, accounted for.")
-                        .font(.largeTitle.weight(.light))
+                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
                         .foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Messages are read on this phone and sorted into where your money went. Nothing is typed, nothing leaves the device.")
@@ -44,7 +44,7 @@ struct OnboardingView: View {
             }
             .padding(.horizontal, 24)
             .padding(.top, 32)
-            .padding(.bottom, 110)
+            .padding(.bottom, Spacing.dock)
             .frame(maxWidth: 600, maxHeight: .infinity, alignment: .top)
         }
         .safeAreaInset(edge: .bottom) {
@@ -85,7 +85,7 @@ private struct PopComposition: View {
                     }
                 }
                 GridRow {
-                    block(Color(rgb: 0xE0599B), half) {
+                    block(Theme.rose, half) {
                         Image(systemName: "arrow.down")
                             .font(.system(size: half * 0.4, weight: .light))
                             .foregroundStyle(.black)

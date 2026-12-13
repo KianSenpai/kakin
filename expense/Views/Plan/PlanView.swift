@@ -59,14 +59,14 @@ struct PlanView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.brand)
         } content: {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
                 ForEach(insights.prefix(3)) { InsightRow(insight: $0) }
             }
         }
     }
 
     private var goalsSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
                 Text("Goals").font(.title3).foregroundStyle(Theme.ink)
                 Spacer()
@@ -84,7 +84,7 @@ struct PlanView: View {
     }
 
     private func recurringSection(_ month: PeriodSummary) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
                 Text("Subscriptions & bills").font(.title3).foregroundStyle(Theme.ink)
                 Spacer()
@@ -97,7 +97,7 @@ struct PlanView: View {
                     ForEach(recurring) { payment in
                         Button { editingRecurring = payment } label: {
                             RecurringRow(payment: payment)
-                                .padding(.vertical, 14)
+                                .padding(.vertical, Spacing.md)
                                 .overlay(alignment: .bottom) {
                                     if payment.persistentModelID != recurring.last?.persistentModelID { HairlineDivider() }
                                 }
@@ -107,7 +107,7 @@ struct PlanView: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.vertical, 6)
+                .padding(.vertical, Spacing.xs)
                 .tileBackground(in: .rect(cornerRadius: Theme.radius, style: .continuous))
                 if month.committedMinor > 0 {
                     Text("\(Money.format(month.committedMinor, currency: month.currency)) still due this month, counted in your budget.")
@@ -120,7 +120,7 @@ struct PlanView: View {
 
     private func budgetsSection(_ month: PeriodSummary) -> some View {
         let ordered = budgets.sorted { ($0.category == nil ? 0 : 1, $0.category?.name ?? "") < ($1.category == nil ? 0 : 1, $1.category?.name ?? "") }
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
                 Text("Budgets").font(.title3).foregroundStyle(Theme.ink)
                 Spacer()
@@ -133,7 +133,7 @@ struct PlanView: View {
                     ForEach(ordered) { budget in
                         Button { editingBudget = budget } label: {
                             BudgetRow(budget: budget, month: month)
-                                .padding(.vertical, 14)
+                                .padding(.vertical, Spacing.md)
                                 .overlay(alignment: .bottom) {
                                     if budget.persistentModelID != ordered.last?.persistentModelID { HairlineDivider() }
                                 }
@@ -143,7 +143,7 @@ struct PlanView: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.vertical, 6)
+                .padding(.vertical, Spacing.xs)
                 .tileBackground(in: .rect(cornerRadius: Theme.radius, style: .continuous))
             }
         }
@@ -223,7 +223,7 @@ struct CashFlowBlocks: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .padding(.top, 2)
+                .padding(.top, Spacing.xxs)
             Text(caption)
                 .font(.caption)
                 .opacity(0.7)
@@ -231,7 +231,7 @@ struct CashFlowBlocks: View {
                 .padding(.top, 4)
         }
         .foregroundStyle(.black)
-        .padding(18)
+        .padding(Spacing.lg)
         .frame(maxWidth: .infinity, minHeight: 168, alignment: .leading)
         .background(color, in: .rect(cornerRadius: Theme.radius, style: .continuous))
         .contentTransition(.numericText())
