@@ -84,7 +84,7 @@ struct SummaryView: View {
                 }
             }
             .appSheet(isPresented: $showImport) { ImportView() }
-            .appSheet(isPresented: $showReport, detents: [.large]) { SpendingReportFlow() }
+            .appSheet(isPresented: $showReport) { SpendingReportFlow() }
         }
     }
 

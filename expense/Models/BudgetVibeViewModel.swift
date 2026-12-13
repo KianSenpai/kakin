@@ -93,6 +93,7 @@ final class BudgetVibeViewModel {
     private let sleep: @Sendable (Duration) async throws -> Void
     private let nextSeed: () -> UInt64
     private let hour: (Date) -> Int
+    private let meow: () -> Void
     private var task: Task<Void, Never>?
     private var debounce: Task<Void, Never>?
     private var lastRegenerate: Date?
@@ -104,7 +105,8 @@ final class BudgetVibeViewModel {
         now: @escaping () -> Date = { .now },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         nextSeed: @escaping () -> UInt64 = { .random(in: .min ... .max) },
-        hour: @escaping (Date) -> Int = { Calendar.current.component(.hour, from: $0) }
+        hour: @escaping (Date) -> Int = { Calendar.current.component(.hour, from: $0) },
+        meow: @escaping () -> Void = { MeowPlayer.play() }
     ) {
         self.generator = generator
         self.cache = cache
@@ -112,6 +114,7 @@ final class BudgetVibeViewModel {
         self.sleep = sleep
         self.nextSeed = nextSeed
         self.hour = hour
+        self.meow = meow
     }
 
     var isThinking: Bool { if case .thinking = phase { true } else { false } }
@@ -155,6 +158,17 @@ final class BudgetVibeViewModel {
     func stateChanged(old: BudgetState, new: BudgetState, input updated: VibeInput) {
         input = updated
         guard old != new else { return }
+        debounce?.cancel()
+        debounce = Task { [weak self, sleep] in
+            try? await sleep(Self.stateDebounce)
+            guard !Task.isCancelled, let self else { return }
+            self.startGeneration()
+        }
+    }
+
+    // Budget edits always refresh the roast, even if the state is unchanged.
+    func budgetChanged(input updated: VibeInput) {
+        input = updated
         debounce?.cancel()
         debounce = Task { [weak self, sleep] in
             try? await sleep(Self.stateDebounce)
@@ -219,6 +233,7 @@ final class BudgetVibeViewModel {
         lastGeneratedAt = now()
         typingSeed = nextSeed()
         phase = .typing(text: text, startedAt: now())
+        meow()
         cache.save(
             VibeCacheEntry(text: text, mood: resolved, angle: roast?.angle, timestamp: now(), transactionCount: input.transactionCount),
             scope: input.scope, state: input.state)

@@ -135,9 +135,11 @@ struct PeriodSummary {
     let spentMinor: Int
     let receivedMinor: Int
     let currency: String
+    let commitments: [Commitment]
 
-    init(entries all: [LedgerEntry], period: Period, interval: DateInterval) {
+    init(entries all: [LedgerEntry], period: Period, interval: DateInterval, recurring: [RecurringPayment] = []) {
         self.period = period
+        commitments = RecurringPayment.commitments(recurring, entries: all, interval: interval)
         self.interval = interval
         let inRange = all.filter { $0.date >= interval.start && $0.date < interval.end }
         entries = inRange
@@ -146,6 +148,17 @@ struct PeriodSummary {
         receivedMinor = inRange.filter { $0.kind == .credit && !$0.isRefund }.reduce(0) { $0 + $1.homeMinor }
 
         currency = ExchangeRates.home
+    }
+
+    var committedMinor: Int { commitments.reduce(0) { $0 + $1.homeMinor } }
+
+    /// Spending plus recurring payments still due; what budgets measure.
+    var budgetSpentMinor: Int { spentMinor + committedMinor }
+
+    func budgetSpent(in category: SpendCategory) -> Int {
+        let id = category.persistentModelID
+        return spending.filter { $0.category?.persistentModelID == id }.reduce(0) { $0 + $1.spendMinor }
+            + commitments.filter { $0.payment.category?.persistentModelID == id }.reduce(0) { $0 + $1.homeMinor }
     }
 
     var categorySlices: [CategorySlice] {

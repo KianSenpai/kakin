@@ -12,9 +12,11 @@ struct ContentView: View {
     @State private var prompt = PlacePrompt.shared
     @State private var promptedPlace: Merchant?
     @State private var selection = 0
+    @State private var splash = true
 
     var body: some View {
         DrawerContainer { tabs }
+            .overlay { if splash { SplashView { splash = false }.transition(.identity) } }
     }
 
     private var tabs: some View {

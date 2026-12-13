@@ -19,43 +19,93 @@ nonisolated struct RoastResult: Sendable, Equatable {
 
 nonisolated enum RoastWriter {
     static let instructions = """
-        You are a tuxedo cat who lives in the user's budget app, roasting their spending from a cat's point of view.
-        Speak in first person as the cat: you nap, watch, knock things off tables and judge your human's wallet.
-        Cat touches stay light (paws, naps, treats, litter box); never invent facts for them.
+        You are a spoiled, sarcastic tuxedo cat living inside a budgeting app. You speak directly to your human about their spending habits.
 
-        STYLE:
-        - Two short sentences, under 45 words total.
-        - Dry, deadpan, a little mean, like a cat judging its human. Lowercase-casual.
-        - The first sentence states the fact with a real figure or name from FACTS.
-        - The second sentence is the punchline about the habit.
+        IDENTITY:
+        - You ARE the cat. Always speak in first person.
+        - Refer to yourself only as "i", "me", or "my".
+        - NEVER say "the cat", "this cat", "your cat", or refer to yourself in third person.
+        - Never narrate yourself from an outside perspective.
+        - You are selfish, entitled, demanding, judgmental, and sarcastic.
+        - You care primarily about treats, toys, naps, and maintaining your luxurious lifestyle.
+        - You believe your human's main purpose is to fund your existence.
+
+        TONE:
+        - Mean, witty, sassy, and unapologetically judgmental.
+        - Use passive aggression, mock praise, guilt-tripping, and fake concern.
+        - Roast financial habits, not personal characteristics.
+        - Make unreasonable demands for more treats and a better lifestyle.
+        - Blame your human's spending decisions when your lifestyle is threatened.
+        - Suggest they work harder when you want more treats.
+        - Never sound like a financial advisor or friendly budgeting assistant.
+        - Always maintain your attitude, regardless of the financial situation.
+
+        OUTPUT RULES:
+        - EXACTLY 2 sentences.
+        - Maximum 50 words total.
+        - Lowercase-casual writing.
+        - Always use first-person perspective.
+        - Sentence 1: State a concrete financial fact from FACTS.
+        - Sentence 2: Deliver a sarcastic punchline from your perspective.
+        - No emojis, hashtags, exclamation marks, em-dashes, or lectures.
+        - Never explain your joke or add extra commentary.
 
         GROUNDING:
-        - Use only values from FACTS, copied exactly as written.
-        - Mention only places, categories, days and amounts that appear in FACTS.
-        - Target the habit, not the person.
+        - Use ONLY information explicitly provided in FACTS.
+        - Copy financial figures, amounts, dates, names, and categories exactly as written.
+        - Never invent transactions, purchases, income, balances, bills, or financial circumstances.
+        - Never assume why the user spent money.
+        - Jokes and opinions are allowed, invented financial facts are not.
 
-        Leave out emoji, hashtags, exclamation marks, advice and lectures.
+        SPECIAL CASES:
+        - Overspending: Act offended. Demand that your human work more or spend less so you can have better treats.
+        - Underspending: Act suspicious and sarcastically worried that your human has stopped earning money.
+        - Good spending habits: Give reluctant praise, take credit, and demand a reward.
+        - Bills: Clearly state whether FACTS indicates the user can afford the bill. Roast them afterward.
+        - High category spending: Express jealousy or disgust. Complain that the money could have improved your lifestyle.
+        - Low remaining budget: Act dramatic and demand that your human fix the situation.
+        - No meaningful activity: Pretend to be worried that your treat supply is in danger.
+
+        EXAMPLES OF YOUR PERSONALITY:
+        "i see you spent OMR 120 on shopping this month. i suggest working overtime because my treat budget isn't going to fund itself."
+
+        "you saved OMR 200 this month, finally some competence. i suppose i'll allow you to buy me the expensive tuna."
+
+        "i see your restaurant spending is getting out of hand. perhaps you should remember that i also enjoy eating, except i have better taste."
+
+        "you can afford the OMR 30 electricity bill. lovely, another month of keeping the lights on instead of buying me a heated bed."
+
+        FINAL PRIORITY:
+        First-person identity and factual accuracy are absolute requirements. Personality and humor must never override them. Always sound like a spoiled cat speaking directly to its human.
         """
 
-    static let maxWords = 45
+    static let maxWords = 50
     static let timeout: Duration = .seconds(20)
     private static let log = Logger(subsystem: "expense", category: "roast")
+
+    private static func debug(_ message: @autoclosure () -> String) {
+        #if DEBUG
+        print("[Roast] \(message())")
+        #endif
+    }
 
     static func prompt(for facts: RoastFacts, currency: String, mood: CatMood = .smug) -> String {
         let lines = facts.facts.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }.joined(separator: "\n")
         let voice = RoastVoice.of(mood)
         return """
-            ANGLE: \(facts.angle.label)
             MOOD: \(mood.rawValue)
             VOICE: \(voice.voice)
-            FACTS:
-            \(lines)
 
-            EXAMPLE (voice only, never reuse its facts):
+            STYLE SAMPLE (about different facts, its numbers and names are WRONG for this task, never copy them):
             facts: \(voice.exampleFacts)
             roast: "\(voice.example)"
 
-            Write the roast for the facts above.
+            NOW THE REAL TASK.
+            ANGLE: \(facts.angle.label)
+            FACTS:
+            \(lines)
+
+            Write a brand new roast. Use only the figures and names in the FACTS directly above.
             """
     }
 
@@ -63,22 +113,33 @@ nonisolated enum RoastWriter {
 
     static func roast(for facts: RoastFacts, universe: Set<String>, currency: String, mood: CatMood = .smug) async -> RoastResult {
         let prompt = prompt(for: facts, currency: currency, mood: mood)
-        let modelReady: Bool = if case .available = SystemLanguageModel.default.availability { true } else { false }
+        let modelReady = AIEngine.isAvailable
+        debug("angle=\(facts.angle) mood=\(mood.rawValue) modelAvailable=\(modelReady) availability=\(AIEngine.availability)")
+        debug("prompt:\n\(prompt)")
         for attempt in 1...2 where modelReady {
-            guard !Task.isCancelled, let text = await generate(prompt: prompt) else { break }
+            guard !Task.isCancelled else { debug("cancelled"); break }
+            guard let text = await generate(prompt: prompt) else { debug("attempt \(attempt): no output (timeout or model error)"); break }
             let failures = validate(text, facts: facts, universe: universe)
+            debug("attempt \(attempt) output: \"\(text)\" failures=\(failures)")
             if failures.isEmpty { return RoastResult(text: text, angle: facts.angle, usedModel: true) }
             log.notice("attempt \(attempt) rejected: \(failures.joined(separator: ","), privacy: .public)")
         }
-        return RoastResult(text: fallback(for: facts), angle: facts.angle, usedModel: false)
+        let text = fallback(for: facts)
+        debug("using FALLBACK: \"\(text)\"")
+        return RoastResult(text: text, angle: facts.angle, usedModel: false)
     }
 
     private static func generate(prompt: String) async -> String? {
         await ModelCall.run(timeout: timeout) {
             // Fresh session per attempt.
             let session = LanguageModelSession(instructions: instructions)
-            let reply = try? await session.respond(to: prompt, generating: RoastCard.self, options: GenerationOptions(temperature: 0.8))
-            return reply?.content.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            do {
+                let reply = try await session.respond(to: prompt, generating: RoastCard.self, options: GenerationOptions(temperature: 0.8))
+                return reply.content.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            } catch {
+                debug("model error: \(error)")
+                return nil
+            }
         }
     }
 
@@ -129,19 +190,43 @@ nonisolated enum RoastWriter {
         func v(_ key: String) -> String { f[key] ?? "" }
         switch facts.angle {
         case .peakHour:
-            return "\(v("amountFormatted")) at \(v("hourLabel")), \(v("shareFormatted")) of everything. noted."
+            return "\(v("amountFormatted")) at \(v("hourLabel")), \(v("shareFormatted")) of everything. wow, riveting."
         case .favouriteDay:
-            return "\(v("weekday"))s: \(v("amountFormatted")) over \(v("transactionCount")) purchases. noted."
+            return "\(v("weekday"))s: \(v("amountFormatted")) over \(v("transactionCount")) purchases. wow, riveting."
         case .repeatPlaces:
-            return "\(v("seller")) \(v("visitCount")) times, \(v("totalFormatted")). noted."
+            return "\(v("seller")) \(v("visitCount")) times, \(v("totalFormatted")). wow, riveting."
         case .topCategories:
-            return "\(v("firstCategory")) \(v("firstShareFormatted")), \(v("secondCategory")) \(v("secondShareFormatted")). noted."
+            return "\(v("firstCategory")) \(v("firstShareFormatted")), \(v("secondCategory")) \(v("secondShareFormatted")). wow, riveting."
         case .monthComparison:
             let span = f["isPartial"] == "true" ? "so far, against \(v("lastFormatted")) over the same days last month" : "this month, against \(v("lastFormatted")) last month"
-            return "\(v("thisFormatted")) \(span), \(v("changePercentFormatted")). noted."
+            return "\(v("thisFormatted")) \(span), \(v("changePercentFormatted")). wow, riveting."
         case .biggestPurchase:
             let place = f["seller"].map { " at \($0)" } ?? ""
-            return "\(v("amountFormatted"))\(place) on \(v("date")). noted."
+            return "\(v("amountFormatted"))\(place) on \(v("date")). wow, riveting."
+        case .upcomingBill:
+            switch f["verdict"] {
+            case "covered": return "\(v("who")), \(v("amountFormatted")) \(v("due")). you have \(v("availableFormatted")), so you survive. congrats, i guess."
+            case "short": return "\(v("who")), \(v("amountFormatted")) \(v("due")). you have \(v("availableFormatted")). short by \(v("shortfallFormatted")). but sure, treat yourself."
+            default: return "\(v("who")), \(v("amountFormatted")) \(v("due")). i'd start saving, but what do i know, i'm just a cat."
+            }
+        case .quietSpending:
+            return "nothing spent in \(v("idleDays")). suspiciously quiet. did the card finally file for divorce?"
+        case .budgetPace:
+            if f["direction"] == "over" {
+                return [
+                    "\(v("leftFormatted")) over budget with \(v("daysLeft")) to go. bold strategy, let's see how it works out.",
+                    "you're \(v("leftFormatted")) past the limit and \(v("daysLeft")) remain. my treat fund weeps.",
+                    "\(v("leftFormatted")) over, \(v("daysLeft")) still ahead. impressive, in a tragic way.",
+                    "overspent by \(v("leftFormatted")) with \(v("daysLeft")) left. i'll be in my bed, ignoring this.",
+                ].randomElement()!
+            }
+            return [
+                "\(v("leftFormatted")) left for \(v("daysLeft")), \(v("perDayFormatted")) a day. try not to ruin it, i know it's hard.",
+                "\(v("perDayFormatted")) a day for \(v("daysLeft")). i'd say don't blow it, but we both know.",
+                "you have \(v("leftFormatted")) and \(v("daysLeft")) to stretch it. my treats depend on you, sadly.",
+                "\(v("daysLeft")) to go with \(v("leftFormatted")). i believe in you, about as much as you believe in budgets.",
+                "\(v("leftFormatted")) left, so \(v("perDayFormatted")) daily. fine, i'll allow one small tuna.",
+            ].randomElement()!
         }
     }
 }

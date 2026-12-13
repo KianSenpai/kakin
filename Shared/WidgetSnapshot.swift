@@ -40,6 +40,9 @@ nonisolated struct WidgetSnapshot: Codable, Sendable {
     var categories: [Category]
     var recent: [Transaction]
     var budgetMinor: Int?
+    /// Recurring payments still due this month.
+    var committedMinor: Int?
+    var budgetSpentMinor: Int { spentMinor + (committedMinor ?? 0) }
 
     static let groupID = "group.kian.expense"
 

@@ -49,7 +49,7 @@ struct InsightsView: View {
                 ForEach(insights) { insight in
                     InsightRow(insight: insight)
                         .padding(20)
-                        .background(Theme.tile, in: .rect(cornerRadius: Theme.radius, style: .continuous))
+                        .tileBackground(in: .rect(cornerRadius: Theme.radius, style: .continuous))
                 }
             }
             .padding(.horizontal, 20)
@@ -57,7 +57,7 @@ struct InsightsView: View {
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
-        .background(Theme.drawer)
+        .drawerBackground()
         .navigationTitle("Insights")
         .navigationBarTitleDisplayMode(.inline)
     }

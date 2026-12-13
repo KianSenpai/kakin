@@ -7,7 +7,7 @@ import SwiftUI
 enum AppColor {
     static let canvas = Color("Canvas")
     static let surface = Color("Surface")
-    static let sheet = Color("SheetFill")
+    static let sheet = canvas
     static let fill = Color("Fill")
     static let ink = Color("Ink")
     static let inkMuted = Color("InkMuted")

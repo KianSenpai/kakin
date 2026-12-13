@@ -25,15 +25,15 @@ struct BudgetEntry: TimelineEntry {
         }
         let (day, days) = snapshot.monthEnd.map { BudgetStatus.cycleInputs(start: snapshot.monthStart, end: $0, now: now) }
             ?? BudgetStatus.calendarInputs(now: now)
-        let result = BudgetStatus.evaluate(monthlyBudget: budget, spent: snapshot.spentMinor, day: day, daysInMonth: days)
+        let result = BudgetStatus.evaluate(monthlyBudget: budget, spent: snapshot.budgetSpentMinor, day: day, daysInMonth: days)
         return BudgetEntry(
             date: now, state: result.state, intensity: result.intensity,
-            remainingMinor: BudgetStatus.remainingPerDay(monthlyBudget: budget, spent: snapshot.spentMinor, day: day, daysInMonth: days),
+            remainingMinor: BudgetStatus.remainingPerDay(monthlyBudget: budget, spent: snapshot.budgetSpentMinor, day: day, daysInMonth: days),
             currency: snapshot.currency,
-            spentFraction: min(max(Double(snapshot.spentMinor) / Double(budget), 0), 1),
+            spentFraction: min(max(Double(snapshot.budgetSpentMinor) / Double(budget), 0), 1),
             hasBudget: true,
             categories: snapshot.categories,
-            spentMinor: snapshot.spentMinor
+            spentMinor: snapshot.budgetSpentMinor
         )
     }
 

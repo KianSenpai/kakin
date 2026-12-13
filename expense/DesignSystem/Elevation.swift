@@ -56,7 +56,7 @@ extension View {
         self
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .continuousBackground(AppColor.surface, radius: radius)
+            .tileBackground(AppColor.surface, in: .rect(cornerRadius: radius, style: .continuous))
             .elevation(.raised, radius: radius)
     }
 }

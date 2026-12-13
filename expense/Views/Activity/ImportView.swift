@@ -29,7 +29,7 @@ struct ImportView: View {
         let statements = self.statements
         AppSheetScaffold(
             dirty: !text.isEmpty && outcome == nil,
-            action: SheetAction(title: "Import", isDisabled: parsed.isEmpty && statements.isEmpty) {
+            action: SheetAction(title: "Import", isDisabled: parsed.isEmpty && statements.isEmpty, systemImage: "arrow.down") {
                 let result = LedgerImporter(context: context).importMessages(parsed, statements: statements, sender: nil)
                 PaymentNotifier.cancel(result.paidReminderIDs)
                 Task { await PaymentNotifier.schedule(result.reminders) }

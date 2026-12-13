@@ -4,7 +4,7 @@
 import Foundation
 
 nonisolated enum RoastAngle: String, CaseIterable, Sendable {
-    case peakHour, favouriteDay, repeatPlaces, topCategories, monthComparison, biggestPurchase
+    case peakHour, favouriteDay, repeatPlaces, topCategories, monthComparison, biggestPurchase, upcomingBill, quietSpending, budgetPace
 
     var label: String {
         switch self {
@@ -14,6 +14,9 @@ nonisolated enum RoastAngle: String, CaseIterable, Sendable {
         case .topCategories: "what their top categories say about them"
         case .monthComparison: "how this month compares with last month"
         case .biggestPurchase: "their biggest single purchase"
+        case .upcomingBill: "whether they can afford a bill that is due soon"
+        case .quietSpending: "how little they have spent lately"
+        case .budgetPace: "how their budget is holding up this month"
         }
     }
 }
@@ -53,6 +56,19 @@ extension RoastEntry {
             balanceMinor: entry.balanceCurrency == currency ? entry.balanceMinor : nil
         )
     }
+}
+
+nonisolated struct VibeSituation: Sendable, Equatable {
+    var hasBudget: Bool
+    var leftMinor: Int
+    var perDayMinor: Int
+    var daysLeft: Int
+    var balanceMinor: Int?
+    var billName: String?
+    var billMinor: Int
+    var billDays: Int
+    var idleDays: Int
+    var hasDebits: Bool
 }
 
 nonisolated struct RoastFacts: Sendable, Equatable {
@@ -120,6 +136,34 @@ nonisolated enum RoastFactBuilder {
             monthComparison(visible, now: now, calendar: calendar, cycle: thisCycle, lastCycle: previousCycle, t: t, money: money),
             biggestPurchase(window, calendar: calendar, t: t, money: money),
         ].compactMap { $0 }
+    }
+
+    // Situational facts: no sample-size gate, so there is always something to say.
+    static func situation(_ s: VibeSituation, currency: String) -> [RoastFacts] {
+        let money = { (minor: Int) in Money.format(minor, currency: currency) }
+        var result: [RoastFacts] = []
+        if let name = s.billName, s.billDays <= 14 {
+            let available = s.balanceMinor ?? (s.hasBudget ? s.leftMinor : nil)
+            let when = s.billDays == 0 ? "today" : s.billDays == 1 ? "tomorrow" : "in \(s.billDays) days"
+            var facts = ["who": name, "amountFormatted": money(s.billMinor), "due": when]
+            if let available {
+                let covered = available >= s.billMinor
+                facts["verdict"] = covered ? "covered" : "short"
+                facts["availableFormatted"] = money(max(available, 0))
+                if !covered { facts["shortfallFormatted"] = money(s.billMinor - max(available, 0)) }
+            }
+            result.append(RoastFacts(angle: .upcomingBill, facts: facts, notability: 2, namedEntities: [name]))
+        }
+        if s.hasDebits, s.idleDays >= 3 {
+            result.append(RoastFacts(angle: .quietSpending, facts: ["idleDays": "\(s.idleDays) days"], notability: 1.2, namedEntities: []))
+        }
+        if s.hasBudget {
+            let over = s.leftMinor < 0
+            var facts = ["leftFormatted": money(abs(s.leftMinor)), "direction": over ? "over" : "left", "daysLeft": "\(s.daysLeft) \(s.daysLeft == 1 ? "day" : "days")"]
+            if !over { facts["perDayFormatted"] = money(s.perDayMinor) }
+            result.append(RoastFacts(angle: .budgetPace, facts: facts, notability: over ? 1.5 : 0.1, namedEntities: []))
+        }
+        return result
     }
 
     private static func percentText(_ part: Int, _ whole: Int) -> String {

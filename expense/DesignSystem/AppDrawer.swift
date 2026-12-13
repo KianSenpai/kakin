@@ -10,14 +10,22 @@ struct DrawerDismiss {
     func callAsFunction() { action() }
 }
 
+struct DrawerForceFull {
+    var action: (Bool) -> Void = { _ in }
+    func callAsFunction(_ on: Bool) { action(on) }
+}
+
 extension EnvironmentValues {
+    @Entry var drawerForceFull = DrawerForceFull()
     @Entry var drawerDismiss = DrawerDismiss()
+    /// True when the drawer fills the screen (solid, with close button).
+    @Entry var drawerFull = true
 }
 
 struct DrawerDetentsKey: PreferenceKey {
     static let defaultValue: [CGFloat]? = nil
     static func reduce(value: inout [CGFloat]?, nextValue: () -> [CGFloat]?) {
-        value = nextValue() ?? value
+        value = value ?? nextValue()
     }
 }
 
@@ -58,9 +66,11 @@ final class DrawerCenter {
     /// Fraction of the top drawer dragged away, 0 to 1.
     var dragged: CGFloat = 0
     var locked = false
+    /// 1 when the top drawer is in full view, 0 in island.
+    var fullness: CGFloat = 1
 
     var progress: CGFloat {
-        items.contains { $0.isOpen } ? 1 - dragged : 0
+        items.contains { $0.isOpen } ? (1 - dragged) * fullness : 0
     }
 
     @discardableResult
@@ -111,6 +121,11 @@ struct DrawerContainer<Content: View>: View {
 
             Color.black.opacity(0.32 * progress)
                 .ignoresSafeArea()
+                .allowsHitTesting(false)
+
+            Color.clear
+                .contentShape(.rect)
+                .ignoresSafeArea()
                 .allowsHitTesting(!center.items.isEmpty)
                 .onTapGesture {
                     if !center.locked, let top = center.items.last(where: \.isOpen) { center.close(top.id) }
@@ -144,16 +159,19 @@ private struct DrawerPanel: View {
     @State private var panelTop: CGFloat = 0
     @State private var preferredDetents: [CGFloat]?
     @State private var locked = false
+    @State private var forceFull = false
 
     private let headerZone: CGFloat = 76
 
     private var detents: [CGFloat] {
-        (preferredDetents ?? item.detents).sorted()
+        forceFull ? [0.94] : (preferredDetents ?? item.detents).sorted()
     }
 
     private var index: Int { min(detentIndex, detents.count - 1) }
     private var baseHeight: CGFloat { containerHeight * detents[index] }
     private var maxHeight: CGFloat { containerHeight * (detents.last ?? 0.94) }
+
+    private var isFull: Bool { detents[index] >= 0.9 }
 
     private func rubber(_ x: CGFloat) -> CGFloat { 40 * log(1 + max(0, x) / 40) }
 
@@ -165,8 +183,17 @@ private struct DrawerPanel: View {
         let hidden = containerHeight + 80
         let offset = item.isOpen ? (locked ? rubber(down) : down) : hidden
 
+        let inset: CGFloat = isFull ? 0 : 8
+        let bottom = isFull ? Edge.Corner.Style.fixed(0) : .concentric(minimum: 20)
+        let shape = ConcentricRectangle(
+            topLeadingCorner: .fixed(Radius.sheet), topTrailingCorner: .fixed(Radius.sheet),
+            bottomLeadingCorner: bottom, bottomTrailingCorner: bottom
+        )
+
         item.content
             .environment(\.drawerDismiss, DrawerDismiss { center.close(item.id) })
+            .environment(\.drawerFull, isFull)
+            .environment(\.drawerForceFull, DrawerForceFull { forceFull = $0 })
             .onPreferenceChange(DrawerDetentsKey.self) { preferredDetents = $0 }
             .onPreferenceChange(DrawerLockKey.self) { locked = $0 }
             .overlay(alignment: .top) {
@@ -179,9 +206,18 @@ private struct DrawerPanel: View {
             }
         .frame(maxWidth: .infinity)
         .frame(height: height, alignment: .top)
-        .background(AppColor.sheet, in: .rect(topLeadingRadius: Radius.sheet, topTrailingRadius: Radius.sheet, style: .continuous))
-        .clipShape(.rect(topLeadingRadius: Radius.sheet, topTrailingRadius: Radius.sheet, style: .continuous))
-        .shadow(color: .black.opacity(0.18), radius: 24, y: -4)
+        .background {
+            if isFull {
+                shape.fill(AppColor.sheet)
+            } else {
+                Color.clear.glassEffect(.regular, in: shape)
+            }
+        }
+        .clipShape(shape)
+        .shadow(color: .black.opacity(isFull ? 0.18 : 0.12), radius: 24, y: -4)
+        .animation(DrawerMotion.snap, value: isFull)
+        .padding(.horizontal, inset)
+        .padding(.bottom, inset)
         .opacity(reduceMotion && !item.isOpen ? 0 : 1)
         .offset(y: reduceMotion && !item.isOpen ? 0 : offset)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { newValue in
@@ -201,6 +237,13 @@ private struct DrawerPanel: View {
         .accessibilityAction(.escape) { if !locked { center.close(item.id) } }
         .onChange(of: drag) { _, value in
             center.dragged = containerHeight > 0 ? min(1, max(0, value) / max(baseHeight, 1)) : 0
+        }
+        .onChange(of: forceFull) { _, on in
+            detentIndex = on ? 0 : detents.count - 1
+        }
+        .animation(DrawerMotion.snap, value: detents)
+        .onChange(of: isFull, initial: true) { _, value in
+            withAnimation(DrawerMotion.snap) { center.fullness = value ? 1 : 0 }
         }
         .onChange(of: locked, initial: true) { _, value in center.locked = value }
     }
@@ -354,24 +397,31 @@ private struct DrawerBodyPan: UIViewRepresentable {
 
         deinit { window?.removeGestureRecognizer(pan) }
 
+        // Content must not be pulled down past its top.
+        private func pinToTop() {
+            guard let scroll = scrollView else { return }
+            let top = -scroll.adjustedContentInset.top
+            if scroll.contentOffset.y < top { scroll.contentOffset.y = top }
+        }
+
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let parent, parent.isActive, let window else { return false }
             let point = pan.location(in: window)
             let velocity = pan.velocity(in: window)
-            guard point.y - parent.panelTop >= parent.headerZone,
-                  velocity.y > 0, velocity.y > abs(velocity.x) else { return false }
+            guard point.y - parent.panelTop >= parent.headerZone else { return false }
             scrollView = nil
             var view = window.hitTest(point, with: nil)
             while let current = view {
                 if let scroll = current as? UIScrollView,
                    scroll.alwaysBounceVertical || scroll.contentSize.height > scroll.bounds.height {
-                    guard scroll.contentOffset.y <= -scroll.adjustedContentInset.top + 0.5 else { return false }
+                    guard velocity.y > 0, velocity.y > abs(velocity.x),
+                          scroll.contentOffset.y <= -scroll.adjustedContentInset.top + 0.5 else { return false }
                     scrollView = scroll
-                    break
+                    return true
                 }
                 view = current.superview
             }
-            return true
+            return velocity.y > 0 && velocity.y > abs(velocity.x)
         }
 
         func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool { true }
@@ -384,10 +434,13 @@ private struct DrawerBodyPan: UIViewRepresentable {
                 // Cancel the scroll view's own pan so it doesn't bounce.
                 scrollView?.panGestureRecognizer.isEnabled = false
                 scrollView?.panGestureRecognizer.isEnabled = true
+                pinToTop()
                 parent.onChange(max(0, y))
             case .changed:
+                pinToTop()
                 parent.onChange(max(0, y))
             case .ended, .cancelled, .failed:
+                pinToTop()
                 parent.onEnd(max(0, y), recognizer.velocity(in: recognizer.view).y)
                 scrollView = nil
             default:

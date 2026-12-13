@@ -157,7 +157,7 @@ struct RoastTests {
 
     @Test func repeatPlacesFallbackText() throws {
         let f = try repeatFacts()
-        #expect(RoastWriter.fallback(for: f) == "Talabat 6 times, \(f.facts["totalFormatted"]!). noted.")
+        #expect(RoastWriter.fallback(for: f) == "Talabat 6 times, \(f.facts["totalFormatted"]!). wow, riveting.")
     }
 
     @Test func promptLayout() throws {

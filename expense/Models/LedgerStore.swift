@@ -14,6 +14,7 @@ enum LedgerStore {
         CardStatement.self,
         SavingsGoal.self,
         Budget.self,
+        RecurringPayment.self,
     ])
 
     static let demoKey = "demoMode"
@@ -54,6 +55,7 @@ enum LedgerStore {
         try? context.delete(model: Merchant.self)
         try? context.delete(model: SavingsGoal.self)
         try? context.delete(model: Budget.self)
+        try? context.delete(model: RecurringPayment.self)
         try? context.delete(model: SpendCategory.self)
         DemoData.seed(context)
         DemoData.seedPlan(context)

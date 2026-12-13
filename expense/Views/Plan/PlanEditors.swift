@@ -246,3 +246,143 @@ struct BudgetEditor: View {
         dismiss()
     }
 }
+
+struct RecurringEditor: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.drawerDismiss) private var dismiss
+    @Query(sort: \SpendCategory.sortOrder) private var categories: [SpendCategory]
+
+    let payment: RecurringPayment?
+
+    @State private var name = ""
+    @State private var amount = ""
+    @State private var currency = ExchangeRates.home
+    @State private var frequency = RecurrenceFrequency.monthly
+    @State private var startDate = Date.now
+    @State private var symbol = "arrow.triangle.2.circlepath"
+    @State private var categoryID: PersistentIdentifier?
+    @State private var isActive = true
+
+    private static let symbols = [
+        "arrow.triangle.2.circlepath", "house", "bolt", "wifi", "tv", "music.note", "iphone", "car",
+        "creditcard", "cross.case", "graduationcap", "shield",
+    ]
+
+    private var currencies: [String] {
+        ([ExchangeRates.home] + ExchangeRates.defaults.keys.sorted()).filter { $0 != "" }
+    }
+
+    var body: some View {
+        AppSheetScaffold(dirty: isDirty, action: SheetAction(title: "Save", isDisabled: !isValid, perform: save)) {
+            Form {
+                Section {
+                    HStack(spacing: 14) {
+                        GlyphTile(symbol: symbol, tint: categories.first { $0.persistentModelID == categoryID }?.color ?? Theme.pale, size: 44, shape: .rounded)
+                        TextField("Name, like Rent", text: $name)
+                            .font(.title3.weight(.medium))
+                    }
+                }
+
+                Section {
+                    AmountField(title: "Amount", text: $amount)
+                    Picker("Currency", selection: $currency) {
+                        ForEach(currencies, id: \.self) { Text($0).tag($0) }
+                    }
+                    Picker("Repeats", selection: $frequency) {
+                        ForEach(RecurrenceFrequency.allCases) { Text($0.title).tag($0) }
+                    }
+                    DatePicker("First due", selection: $startDate, displayedComponents: .date)
+                    Picker("Category", selection: $categoryID) {
+                        Text("None").tag(PersistentIdentifier?.none)
+                        ForEach(categories) { category in
+                            Label(category.name, systemImage: category.symbol).tag(Optional(category.persistentModelID))
+                        }
+                    }
+                } footer: {
+                    Text("Until a matching bank message arrives, each due payment counts toward your monthly budget.")
+                }
+
+                Section {
+                    Toggle("Active", isOn: $isActive)
+                }
+
+                Section("Icon") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
+                        ForEach(Self.symbols, id: \.self) { item in
+                            Button { symbol = item } label: {
+                                GlyphTile(symbol: item, tint: item == symbol ? Theme.brand : .secondary, size: 40, shape: .rounded)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(item)
+                            .accessibilityAddTraits(item == symbol ? .isSelected : [])
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+
+                if let payment {
+                    Section {
+                        Button("Delete payment", role: .destructive) {
+                            context.delete(payment)
+                            finish()
+                        }
+                    }
+                }
+            }
+            .themedList()
+            .navigationTitle(payment == nil ? "New Payment" : "Edit Payment")
+            .onAppear(perform: load)
+        }
+    }
+
+    private var isValid: Bool {
+        !name.trimmingCharacters(in: .whitespaces).isEmpty && (Money.minor(from: amount) ?? 0) > 0
+    }
+
+    private var isDirty: Bool {
+        guard let payment else { return !name.isEmpty || !amount.isEmpty }
+        return name != payment.name || amount != amountText(payment.amountMinor) || currency != payment.currency
+            || frequency != payment.frequency || !Calendar.current.isDate(startDate, inSameDayAs: payment.startDate)
+            || symbol != payment.symbol || categoryID != payment.category?.persistentModelID || isActive != payment.isActive
+    }
+
+    private func load() {
+        guard let payment else { return }
+        name = payment.name
+        amount = amountText(payment.amountMinor)
+        currency = payment.currency
+        frequency = payment.frequency
+        startDate = payment.startDate
+        symbol = payment.symbol
+        categoryID = payment.category?.persistentModelID
+        isActive = payment.isActive
+    }
+
+    private func save() {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let minor = Money.minor(from: amount) ?? 0
+        let category = categories.first { $0.persistentModelID == categoryID }
+        let day = Calendar.current.startOfDay(for: startDate)
+        if let payment {
+            payment.name = trimmed
+            payment.amountMinor = minor
+            payment.currency = currency
+            payment.frequencyRaw = frequency.rawValue
+            payment.startDate = day
+            payment.symbol = symbol
+            payment.category = category
+            payment.isActive = isActive
+        } else {
+            let created = RecurringPayment(name: trimmed, amountMinor: minor, currency: currency, frequency: frequency, startDate: day, symbol: symbol, category: category)
+            created.isActive = isActive
+            context.insert(created)
+        }
+        finish()
+    }
+
+    private func finish() {
+        try? context.save()
+        WidgetSync.refresh(context)
+        dismiss()
+    }
+}

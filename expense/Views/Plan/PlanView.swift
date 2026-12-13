@@ -8,19 +8,22 @@ struct PlanView: View {
     @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
     @Query(sort: \SavingsGoal.createdAt) private var goals: [SavingsGoal]
     @Query private var budgets: [Budget]
+    @Query(sort: \RecurringPayment.name) private var recurring: [RecurringPayment]
     @AppStorage(Period.monthStartKey) private var monthStartDay = 1
 
     @State private var editingGoal: SavingsGoal?
     @State private var creatingGoal = false
     @State private var editingBudget: Budget?
     @State private var creatingBudget = false
+    @State private var editingRecurring: RecurringPayment?
+    @State private var creatingRecurring = false
     @State private var showInsights = false
 
     var body: some View {
         let _ = monthStartDay
         let interval = Period.month.interval(containing: .now)
-        let month = PeriodSummary(entries: entries, period: .month, interval: interval)
-        let insights = Insights.make(entries: entries, budgets: budgets, goals: goals)
+        let month = PeriodSummary(entries: entries, period: .month, interval: interval, recurring: recurring)
+        let insights = Insights.make(entries: entries, budgets: budgets, goals: goals, recurring: recurring)
 
         NavigationStack {
             ScrollView {
@@ -28,7 +31,8 @@ struct PlanView: View {
                     CashFlowBlocks(month: month).staggeredReveal(0)
                     if !insights.isEmpty { insightsCard(insights).staggeredReveal(1) }
                     goalsSection.staggeredReveal(2)
-                    budgetsSection(month).staggeredReveal(3)
+                    recurringSection(month).staggeredReveal(3)
+                    budgetsSection(month).staggeredReveal(4)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -41,9 +45,11 @@ struct PlanView: View {
             .navigationTitle("Plan")
             .appSheet(item: $editingGoal) { GoalEditor(goal: $0) }
             .appSheet(isPresented: $creatingGoal) { GoalEditor(goal: nil) }
+            .appSheet(item: $editingRecurring) { RecurringEditor(payment: $0) }
+            .appSheet(isPresented: $creatingRecurring) { RecurringEditor(payment: nil) }
             .appSheet(item: $editingBudget) { BudgetEditor(budget: $0) }
             .appSheet(isPresented: $creatingBudget) { BudgetEditor(budget: nil) }
-            .appSheet(isPresented: $showInsights) { AppSheetScaffold { InsightsView(insights: Insights.make(entries: entries, budgets: budgets, goals: goals)) } }
+            .appSheet(isPresented: $showInsights) { AppSheetScaffold { InsightsView(insights: Insights.make(entries: entries, budgets: budgets, goals: goals, recurring: recurring)) } }
         }
     }
 
@@ -77,6 +83,41 @@ struct PlanView: View {
         }
     }
 
+    private func recurringSection(_ month: PeriodSummary) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Subscriptions & bills").font(.title3).foregroundStyle(Theme.ink)
+                Spacer()
+                addButton("New recurring payment") { creatingRecurring = true }
+            }
+            if recurring.isEmpty {
+                emptyTile("Add rent, subscriptions, or any repeating payment. What's still due counts against your budget.", action: "New payment") { creatingRecurring = true }
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(recurring) { payment in
+                        Button { editingRecurring = payment } label: {
+                            RecurringRow(payment: payment)
+                                .padding(.vertical, 14)
+                                .overlay(alignment: .bottom) {
+                                    if payment.persistentModelID != recurring.last?.persistentModelID { HairlineDivider() }
+                                }
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.pressable)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 6)
+                .tileBackground(in: .rect(cornerRadius: Theme.radius, style: .continuous))
+                if month.committedMinor > 0 {
+                    Text("\(Money.format(month.committedMinor, currency: month.currency)) still due this month, counted in your budget.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+        }
+    }
+
     private func budgetsSection(_ month: PeriodSummary) -> some View {
         let ordered = budgets.sorted { ($0.category == nil ? 0 : 1, $0.category?.name ?? "") < ($1.category == nil ? 0 : 1, $1.category?.name ?? "") }
         return VStack(alignment: .leading, spacing: 14) {
@@ -103,7 +144,7 @@ struct PlanView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 6)
-                .background(Theme.tile, in: .rect(cornerRadius: Theme.radius, style: .continuous))
+                .tileBackground(in: .rect(cornerRadius: Theme.radius, style: .continuous))
             }
         }
     }
@@ -139,7 +180,7 @@ struct PlanView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.tile, in: .rect(cornerRadius: Theme.radius, style: .continuous))
+        .tileBackground(in: .rect(cornerRadius: Theme.radius, style: .continuous))
     }
 }
 
@@ -276,7 +317,7 @@ private struct GoalCard: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.tile, in: .rect(cornerRadius: Theme.radius, style: .continuous))
+        .tileBackground(in: .rect(cornerRadius: Theme.radius, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
@@ -294,6 +335,34 @@ private struct GoalCard: View {
     }
 }
 
+// MARK: - Recurring
+
+private struct RecurringRow: View {
+    let payment: RecurringPayment
+
+    var body: some View {
+        let next = payment.nextDue()
+        HStack(spacing: 14) {
+            GlyphTile(symbol: payment.symbol, tint: payment.category?.color ?? Theme.pale, size: 44, shape: .rounded)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(payment.name)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                Text(payment.isActive ? "\(payment.frequency.title)\(next.map { " · next \($0.formatted(.dateTime.day().month(.abbreviated)))" } ?? "")" : "Paused")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 8)
+            Text(Money.format(payment.amountMinor, currency: payment.currency))
+                .font(.body.weight(.medium))
+                .monospacedDigit()
+                .foregroundStyle(Theme.ink)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - Budgets
 
 private struct BudgetRow: View {
@@ -301,9 +370,7 @@ private struct BudgetRow: View {
     let month: PeriodSummary
 
     var body: some View {
-        let spent = budget.category.map { category in
-            month.spending.filter { $0.category?.persistentModelID == category.persistentModelID }.reduce(0) { $0 + $1.spendMinor }
-        } ?? month.spentMinor
+        let spent = budget.category.map(month.budgetSpent(in:)) ?? month.budgetSpentMinor
         let ratio = budget.limitMinor > 0 ? Double(spent) / Double(budget.limitMinor) : 0
         let over = ratio > 1
         let color = budget.category?.color ?? Theme.pale

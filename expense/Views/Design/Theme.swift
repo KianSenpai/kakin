@@ -101,11 +101,12 @@ extension EnvironmentValues {
 
 struct ThemedList: ViewModifier {
     @Environment(\.inDrawer) private var inDrawer
+    @Environment(\.drawerFull) private var full
 
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
-            .background(inDrawer ? Theme.drawer : Theme.background)
+            .background(inDrawer ? (full ? Theme.drawer : Color.clear) : Theme.background)
     }
 }
 

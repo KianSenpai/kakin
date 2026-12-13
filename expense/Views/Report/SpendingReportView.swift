@@ -16,9 +16,11 @@ struct SpendingReportFlow: View {
     static let drawerRadius: CGFloat = 40
     @Query(sort: \BankAccount.number) private var accounts: [BankAccount]
     @Environment(\.drawerDismiss) private var dismiss
+    @Environment(\.drawerFull) private var full
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 Section {
                     NavigationLink(value: ReportAccountChoice(number: nil, name: "All accounts", isCard: false)) {
@@ -36,19 +38,22 @@ struct SpendingReportFlow: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.drawer)
+            .drawerBackground()
             .navigationTitle("Spending Report")
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: ReportAccountChoice.self) { ReportPeriodPicker(account: $0) }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                if full {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Close", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly)
+                    }
                 }
             }
+            .navigationDestination(for: ReportAccountChoice.self) { ReportPeriodPicker(account: $0) }
         }
+        .animation(Motion.fade, value: full)
         .tint(Theme.brand)
         .fontDesign(.rounded)
-        .appSheetPresentation(detents: [.large])
+        .appSheetPresentation(detents: [.medium, .large])
     }
 }
 
@@ -60,6 +65,7 @@ private struct ReportPeriodPicker: View {
     @State private var kind: ReportPeriodKind = .month
     @State private var anchor: Date = .now
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.drawerForceFull) private var forceFull
     @State private var isRevealed = false
     @State private var showsReport = false
     @State private var reportReady = false
@@ -84,7 +90,6 @@ private struct ReportPeriodPicker: View {
         )
 
         let picker = VStack(spacing: 0) {
-            DrawerHeader(title: account.name, backLabel: "Accounts") { dismiss() }
             VStack(spacing: 24) {
                 VStack(spacing: 6) {
                     Text("Choose a period")
@@ -111,26 +116,34 @@ private struct ReportPeriodPicker: View {
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.waveSpace)) } action: { button = $0 }
             }
             .padding(.horizontal, 20)
+            .padding(.top, DrawerChrome.headerHeight)
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.drawer)
+        .drawerBackground()
 
-        return DistortionWave(isRevealed: isRevealed, source: button, style: Self.waveStyle, onFinish: {
+        let wave = DistortionWave(isRevealed: isRevealed, source: button, style: Self.waveStyle, onFinish: {
             if !isRevealed { showsReport = false }
             if isRevealed { reportReady = true }
         }) {
             picker
         } revealed: {
-            VStack(spacing: 0) {
-                DrawerHeader(title: "Report", backLabel: "Period") {
+            ReportWaitingView(phase: .aggregating)
+                .padding(.top, DrawerChrome.headerHeight)
+                .drawerBackground()
+        }
+
+        return ZStack(alignment: .top) {
+            wave
+            DrawerHeader(title: isRevealed ? "Report" : account.name, backLabel: isRevealed ? "Period" : "Accounts", transparent: isRevealed) {
+                if isRevealed {
                     reportReady = false
                     isRevealed = false
+                } else {
+                    dismiss()
                 }
-                ReportWaitingView(phase: .aggregating)
             }
-            .background(Theme.drawer)
         }
         .overlay {
             if showsReport {
@@ -144,8 +157,9 @@ private struct ReportPeriodPicker: View {
             }
         }
         .coordinateSpace(name: Self.waveSpace)
-        .ignoresSafeArea()
-        .background(Theme.drawer)
+        .onChange(of: showsReport) { _, on in forceFull(on) }
+        .ignoresSafeArea(edges: .bottom)
+        .drawerBackground()
         .toolbar(.hidden, for: .navigationBar)
         .onChange(of: kind) { anchor = .now }
     }
@@ -181,7 +195,7 @@ private struct ReportPeriodPicker: View {
         .buttonStyle(.borderless)
         .font(.body.weight(.semibold))
         .padding(16)
-        .background(Theme.tile, in: .rect(cornerRadius: Theme.radius, style: .continuous))
+        .tileBackground(in: .rect(cornerRadius: Theme.radius, style: .continuous))
     }
 }
 
@@ -204,13 +218,14 @@ struct SpendingReportScreen: View {
                         item: ReportDocument(result: result, layoutDirection: layoutDirection),
                         preview: SharePreview(ReportPDF.fileName(for: result))
                     ) {
-                        Label("Export PDF", systemImage: "square.and.arrow.up")
+                        Label("Export PDF", systemImage: "square.and.arrow.up").labelStyle(.iconOnly).drawerButton()
                     }
+                    .buttonStyle(.plain)
                 }
             }
             content
         }
-        .background(Theme.drawer)
+        .drawerBackground()
         .task(id: request) { await builder.build(request, context: context) }
     }
 
@@ -268,9 +283,11 @@ private struct DrawerHeader<Trailing: View>: View {
     let title: String
     let backLabel: String
     let back: () -> Void
+    var transparent = false
     @ViewBuilder var trailing: Trailing
 
-    init(title: String, backLabel: String, back: @escaping () -> Void, @ViewBuilder trailing: () -> Trailing) {
+    init(title: String, backLabel: String, transparent: Bool = false, back: @escaping () -> Void, @ViewBuilder trailing: () -> Trailing) {
+        self.transparent = transparent
         self.title = title
         self.backLabel = backLabel
         self.back = back
@@ -280,31 +297,39 @@ private struct DrawerHeader<Trailing: View>: View {
     var body: some View {
         ZStack {
             Text(title)
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .padding(.horizontal, 56)
             HStack {
                 Button(backLabel, systemImage: "chevron.backward", action: back)
                     .labelStyle(.iconOnly)
+                    .drawerButton()
                 Spacer()
                 trailing.labelStyle(.iconOnly)
             }
-            .font(.body.weight(.semibold))
             .foregroundStyle(Theme.brand)
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 28)
-        .padding(.bottom, 14)
+        .padding(.horizontal, 15)
+        .padding(.top, 9)
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
-        .background(Theme.drawer)
+        .modifier(HeaderBackground(transparent: transparent))
+    }
+}
+
+private struct HeaderBackground: ViewModifier {
+    let transparent: Bool
+
+    func body(content: Content) -> some View {
+        if transparent { content } else { content.drawerBackground() }
     }
 }
 
 extension DrawerHeader where Trailing == EmptyView {
-    init(title: String, backLabel: String, back: @escaping () -> Void) {
-        self.init(title: title, backLabel: backLabel, back: back) { EmptyView() }
+    init(title: String, backLabel: String, transparent: Bool = false, back: @escaping () -> Void) {
+        self.init(title: title, backLabel: backLabel, transparent: transparent, back: back) { EmptyView() }
     }
 }
 
@@ -333,7 +358,7 @@ private struct ReportWaitingView: View {
             .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.drawer)
+        .drawerBackground()
         .accessibilityElement(children: .combine)
     }
 }

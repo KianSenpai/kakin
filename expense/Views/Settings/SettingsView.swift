@@ -18,18 +18,17 @@ struct SettingsView: View {
     @State private var confirmWipe = false
     @State private var wipeFailed = false
     @AppStorage(LedgerStore.demoKey) private var demo = false
+    @AppStorage(AppLock.key) private var appLockOn = false
     @AppStorage(Period.monthStartKey) private var monthStartDay = 1
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Mode", selection: $appearanceRaw) {
-                        ForEach(AppearanceMode.allCases) { mode in
-                            Text(mode.title).tag(mode.rawValue)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    GlassSegmentedControl(
+                        options: AppearanceMode.allCases.map { (LocalizedStringKey($0.title), $0.rawValue) },
+                        selection: $appearanceRaw
+                    )
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 } header: {
@@ -44,6 +43,14 @@ struct SettingsView: View {
                     Text("Month")
                 } footer: {
                     Text("Set this to the day your salary arrives. Monthly totals, budgets and insights follow it.")
+                }
+
+                Section {
+                    Toggle("Require Face ID / passcode", isOn: $appLockOn)
+                } header: {
+                    Text("Security")
+                } footer: {
+                    Text("Locks the app whenever you leave it.")
                 }
 
                 AIModelSection()

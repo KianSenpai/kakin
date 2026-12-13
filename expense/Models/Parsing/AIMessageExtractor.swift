@@ -45,8 +45,7 @@ struct ExtractedTransactions {
 
 nonisolated enum MessageExtractor {
     static var isAvailable: Bool {
-        if case .available = SystemLanguageModel.default.availability { return true }
-        return false
+        AIEngine.isAvailable
     }
 
     static func aiFallback(for text: String) async -> [ParsedMessage] {

@@ -204,7 +204,7 @@ struct SummaryCard<Content: View, Accessory: View>: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.tile, in: .rect(cornerRadius: Theme.radius, style: .continuous))
+        .tileBackground(in: .rect(cornerRadius: Theme.radius, style: .continuous))
         .softShadow(radius: 14, y: 6)
     }
 }

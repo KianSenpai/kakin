@@ -182,7 +182,7 @@ private struct KPIGrid: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.tile, in: .rect(cornerRadius: Radius.lg, style: .continuous))
+        .tileBackground(in: .rect(cornerRadius: Radius.lg, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
@@ -221,7 +221,7 @@ private struct KPIGrid: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.tile, in: .rect(cornerRadius: Radius.lg, style: .continuous))
+        .tileBackground(in: .rect(cornerRadius: Radius.lg, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Compared with the previous period")
         .accessibilityValue([word, percent, vs.deltaAmount].compactMap { $0 }.joined(separator: ", "))

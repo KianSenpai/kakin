@@ -10,16 +10,17 @@ enum WidgetSync {
     static func refresh(_ context: ModelContext) {
         // Keep the last snapshot if a fetch fails.
         guard let entries = try? context.fetch(FetchDescriptor<LedgerEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)])),
-              let budgets = try? context.fetch(FetchDescriptor<Budget>()) else { return }
-        snapshot(from: entries, budgetMinor: Budget.overallLimit(in: budgets)).save()
+              let budgets = try? context.fetch(FetchDescriptor<Budget>()),
+              let recurring = try? context.fetch(FetchDescriptor<RecurringPayment>()) else { return }
+        snapshot(from: entries, budgetMinor: Budget.overallLimit(in: budgets), recurring: recurring).save()
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    static func snapshot(from entries: [LedgerEntry], budgetMinor: Int? = nil, now: Date = .now) -> WidgetSnapshot {
+    static func snapshot(from entries: [LedgerEntry], budgetMinor: Int? = nil, recurring: [RecurringPayment] = [], now: Date = .now) -> WidgetSnapshot {
         let calendar = Calendar.current
         let month = Period.month.interval(containing: now)
         let previous = Period.month.interval(containing: Period.month.shift(now, by: -1))
-        let summary = PeriodSummary(entries: entries, period: .month, interval: month)
+        let summary = PeriodSummary(entries: entries, period: .month, interval: month, recurring: recurring)
         let before = PeriodSummary(entries: entries, period: .month, interval: previous)
 
         let today = calendar.startOfDay(for: now)
@@ -64,7 +65,8 @@ enum WidgetSync {
             days: days,
             categories: Array(categories),
             recent: Array(recent),
-            budgetMinor: budgetMinor
+            budgetMinor: budgetMinor,
+            committedMinor: summary.committedMinor
         )
     }
 }

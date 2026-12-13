@@ -21,6 +21,7 @@ struct expenseApp: App {
             ContentView()
                 .id(demo)
                 .modelContainer(demo ? LedgerStore.demoContainer : LedgerStore.container)
+                .appLock(scenePhase)
         }
         .onChange(of: scenePhase) { _, _ in
             WidgetSync.refresh(LedgerStore.active.mainContext)

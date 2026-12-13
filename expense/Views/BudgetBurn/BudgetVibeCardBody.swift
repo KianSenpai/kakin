@@ -80,16 +80,6 @@ struct BudgetVibeCardBody: View {
                     .font(.footnote).foregroundStyle(Theme.muted)
             }
             Spacer(minLength: 0)
-            Button { vm.regenerate(userInitiated: true) } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(Theme.ink)
-                    .frame(width: 44, height: 44)
-                    .contentShape(.circle)
-            }
-            .buttonStyle(VibePressStyle())
-            .disabled(vm.isThinking)
-            .accessibilityHidden(true)
         }
     }
 
@@ -115,13 +105,13 @@ struct BudgetVibeCardBody: View {
         }
         .font(.subheadline)
         .lineSpacing(6)
-        .foregroundStyle(Color(rgb: 0x2B2536))
+        .foregroundStyle(Theme.ink)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 22).padding(.vertical, 18)
                 .padding(.bottom, SpeechBubbleShape.tailHeight)
-        .background(SpeechBubbleShape(tipFraction: 1 - Self.catFraction / 2).fill(.white))
+        .background(SpeechBubbleShape(tipFraction: 1 - Self.catFraction / 2).fill(scheme == .dark ? Theme.tile : Color.white))
         .overlay(SpeechBubbleShape(tipFraction: 1 - Self.catFraction / 2).stroke(Color(rgb: 0xB6AED6), lineWidth: 3))
         .contentShape(SpeechBubbleShape(tipFraction: 1 - Self.catFraction / 2))
         .onTapGesture { vm.bubbleTapped() }

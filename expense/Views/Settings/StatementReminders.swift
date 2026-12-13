@@ -58,7 +58,7 @@ private struct ReminderBanner: View {
         }
         .padding(.leading, 14)
         .padding(.vertical, 4)
-        .background(Theme.tile, in: .rect(cornerRadius: Radius.lg, style: .continuous))
+        .tileBackground(in: .rect(cornerRadius: Radius.lg, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 

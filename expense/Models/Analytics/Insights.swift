@@ -15,10 +15,10 @@ struct Insight: Identifiable {
 }
 
 enum Insights {
-    static func make(entries: [LedgerEntry], budgets: [Budget], goals: [SavingsGoal], now: Date = .now) -> [Insight] {
+    static func make(entries: [LedgerEntry], budgets: [Budget], goals: [SavingsGoal], recurring: [RecurringPayment] = [], now: Date = .now) -> [Insight] {
         let calendar = Calendar.current
         let interval = Period.month.interval(containing: now)
-        let month = PeriodSummary(entries: entries, period: .month, interval: interval)
+        let month = PeriodSummary(entries: entries, period: .month, interval: interval, recurring: recurring)
         let previousInterval = Period.month.interval(containing: Period.month.shift(now, by: -1))
         let previous = PeriodSummary(entries: entries, period: .month, interval: previousInterval)
         let currency = month.currency
@@ -26,9 +26,7 @@ enum Insights {
 
         for budget in budgets {
             let name = budget.category?.name ?? "Monthly"
-            let spent = budget.category.map { category in
-                month.spending.filter { $0.category?.persistentModelID == category.persistentModelID }.reduce(0) { $0 + $1.spendMinor }
-            } ?? month.spentMinor
+            let spent = budget.category.map(month.budgetSpent(in:)) ?? month.budgetSpentMinor
             guard budget.limitMinor > 0 else { continue }
             let ratio = Double(spent) / Double(budget.limitMinor)
             if ratio >= 1 {
@@ -44,6 +42,15 @@ enum Insights {
                     detail: "\(Money.format(budget.limitMinor - spent, currency: currency)) left for the rest of the month."
                 ))
             }
+        }
+
+        if !month.commitments.isEmpty {
+            let count = month.commitments.count
+            result.append(Insight(
+                id: "upcoming", tone: .neutral, symbol: "calendar.badge.clock",
+                title: count == 1 ? "1 payment still due this month" : "\(count) payments still due this month",
+                detail: "\(Money.format(month.committedMinor, currency: currency)) is counted against your budget."
+            ))
         }
 
         // Same days of last month.

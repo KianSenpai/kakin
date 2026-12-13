@@ -172,10 +172,10 @@ struct ActivityView: View {
     }
 
     private var modePicker: some View {
-        Picker("View", selection: $mode.animation(.snappy)) {
-            ForEach(ActivityMode.allCases) { Text($0.rawValue).tag($0) }
-        }
-        .pickerStyle(.segmented)
+        GlassSegmentedControl(
+            options: ActivityMode.allCases.map { (LocalizedStringKey($0.rawValue), $0) },
+            selection: $mode
+        )
         .padding(.horizontal)
         .padding(.bottom, 8)
     }

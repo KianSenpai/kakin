@@ -47,7 +47,7 @@ enum DemoData {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "dd/MM/yyyy HH:mm:ss"
 
-        var random = Generator(state: 42)
+        var random = Generator(state: 2026)
         var limit: [String: Double] = [mainCard: 600, otherCard: 400]
         var balance = 820.0
         var lines: [String] = []
@@ -121,6 +121,16 @@ enum DemoData {
                 context.insert(Budget(limitMinor: limit, category: category))
             }
         }
+        func monthly(day: Int) -> Date {
+            var parts = calendar.dateComponents([.year, .month], from: months(-3) ?? now)
+            parts.day = day
+            return calendar.date(from: parts) ?? now
+        }
+        if let rent = categories.first(where: { $0.name == "Rent" }) {
+            context.insert(RecurringPayment(name: "Rent", amountMinor: 280_000, frequency: .monthly, startDate: monthly(day: 1), symbol: "house", category: rent))
+        }
+        context.insert(RecurringPayment(name: "Internet", amountMinor: 14_500, frequency: .monthly, startDate: monthly(day: 12), symbol: "wifi", category: nil))
+        context.insert(RecurringPayment(name: "Gym", amountMinor: 22_000, frequency: .monthly, startDate: monthly(day: 20), symbol: "dumbbell", category: nil))
         try? context.save()
     }
 }
